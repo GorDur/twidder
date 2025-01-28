@@ -37,16 +37,25 @@ body {
 }
 
 form input {
-    
+    float: right;
+    clear: both;
+    width: 40%;
+}
+
+#gender {
+    float: right;
+    clear: both;
+    width: 40%;
 }
 
 #log {
     width: fit-content;
-    
 }
 
 #sign {
     width: fit-content;
 }
 
-
+#signup-header {
+    text-align: center;
+}
