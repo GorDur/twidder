@@ -22,12 +22,18 @@ body {
     display: grid;
     grid-template-rows: 130px 260px;
     gap: 10px;
+    font-size: 15px;
 }
 
 .login {
+    display: inline-block;
     height: 130px;
     background-color: white;
     border: 1px solid black;
+}
+
+.login form {
+    margin-top: 15%;
 }
 
 .signup {
@@ -36,16 +42,26 @@ body {
     border: 1px solid black;
 }
 
+form {
+    display: grid;
+    grid-template-rows: auto;
+    margin-bottom: 2px;
+}
+
 form input {
     float: right;
     clear: both;
-    width: 40%;
+    width: 45%;
+}
+
+form label {
+    display: inline-block;
 }
 
 #gender {
     float: right;
     clear: both;
-    width: 40%;
+    width: 45%;
 }
 
 #log {
