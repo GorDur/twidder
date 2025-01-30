@@ -1,17 +1,85 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
     <head>
+        <title>Twidder: Socialize with other people around the world!</title>
+        <meta charset="UTF-8">
         <link href="client.css" type="text/css" rel="stylesheet">
         <script src="client.js" type="text/javascript"></script>
         <script src="serverstub.js" type="text/javascript"></script>
+        <script id="welcomeview" type=”text/view”>
+            <div class="container">
+                <div class="logo">
+                    <img src="wimage.png" id="logo" alt="logo"></img>
+                </div>
+                <div class="input">
+                    <div class="login">
+                        <form id="login">
+                            <div class="email-div">
+                                <label for="email">Email</label>
+                                <input type="text" id="email" name="email"></input>
+                            </div>
+                            <div class="pass-div">
+                                <label for="password">Password</label>
+                                <input type="password" id="password" name="password"></input>
+                            </div>
+                            <div class="log-div">
+                                <input type="submit" value="Login" id="log" onclick="return validateLogin();"></input>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="signup">
+                        <h2 id="signup-header">Sign up here</h2>
+                        <form id="signup-form">
+                            <div class="email2-div">
+                                <label for="email2">Email</label>
+                                <input type="text" id="email2" name="email2"></input>
+                            </div>
+                            <div class="pass2-div">
+                                <label for="password2">Password</label>
+                                <input type="password" id="password2" name="password2"></input>
+                            </div>
+                            <div class="repass-div">
+                                <label for="repassword">Repeat password</label>
+                                <input type="password" id="repassword" name="repassword"></input>
+                            </div>
+                            <div class="fname-div">
+                                <label for="fname">First name</label>
+                                <input type="text" id="fname" name="fname"></input>
+                            </div>
+                            <div class="lname-div">
+                                <label for="lname">Family name</label>
+                                <input type="text" id="lname" name="lname"></input>
+                            </div>
+                            <div class="gender-div">
+                                <label for="gender">Gender</label>
+                                <select id="gender">
+                                    <option value="" disabled selected hidden>Choose gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="city-div">
+                                <label for="city">City</label>
+                                <input type="text" id="city" name="city"></input>
+                            </div>
+                            <div class="country-div">
+                                <label for="country">Country</label>
+                                <input type="text" id="country" name="country"></input>
+                            </div>
+                            <div class="sign-div">
+                                <input type="submit" value="SignUp" id="sign" onclick="return validateSignUp();"></input>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </script>
+        <script id="profileview" type=”text/view”>
+            <h1>Profile View</h1>
+        </script>
     </head>
     <body>
-        <img src="wimage.png", id="logo">
-        <form id="login">
-            <label for="email">Email</label><br>
-            <input type="text" id="email" name="email"><br>
-            <label for="password">Password</label><br>
-            <input type="text" id="password" name="password">
-        </form>
-        <>
+        <div id="view"></div>
     </body>
 </html>
