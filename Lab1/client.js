@@ -1,7 +1,9 @@
 displayView = function() {
-    // the code required to display a view
-    let welcomeView = document.getElementById("welcomeview").innerHTML;
-    document.getElementById("view").innerHTML = welcomeView;
+    if (localStorage.getItem("token") === null) {
+        document.body.innerHTML = document.getElementById("welcomeview").innerHTML;
+    } else {
+        document.body.innerHTML = document.getElementById("profileview").innerHTML;
+    }
 };
 
 window.onload = function() {
@@ -9,62 +11,70 @@ window.onload = function() {
 };
 
 validateLogin = function() {
-    let email = document.getElementById("email");
     let password = document.getElementById("password");
-
-    let regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-
+    
     let success = true;
-    if (!regex.test(email.value)) {
-        console.log("Email is not valid");
+    if (!document.getElementById("email").value) {
         success = false;
     }
-    if (!password.value.length >= 8) {
-        console.log("Password to short");
-        success = false;
-    }
-    if (email.value.length === 0 || password.value.length === 0) {
-        console.log("No field can be empty");
+    if (password.value.length >= 8) {
+        console.log("Password length is sufficient");
+    } else {
+        console.log("Password must be at least 8 characters long");
         success = false;
     }
 
-    let message = success ? "Login valid" : "Login not valid";
-    console.log(message);
+    if (success) {
+        let response = serverstub.signIn(document.getElementById("email").value, password.value);
+        console.log(response);
+        localStorage.setItem("token", response.data)
+        displayView();
+    }
 };
 
-validateSignUp = function() {
-    let email = document.getElementById("email2");
-    let password = document.getElementById("password2");
-    let repassword = document.getElementById("repassword");
-    let fname = document.getElementById("fname");
-    let lname = document.getElementById("lname");
-    let gender = document.getElementById("gender");
-    let city = document.getElementById("city");
-    let country = document.getElementById("country");
-
-    let emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    let nameRegex = /^[\p{L}][\p{L}\p{M}\s.'-]*$/u;
+validateSignup = function() {
+    let password2 = document.getElementById("password2");
+    let reppassword = document.getElementById("repassword");
 
     let success = true;
-    if (!emailRegex.test(email.value)) {
-        console.log("Email is not valid");
+    if (password2.value.length >= 8) {
+        console.log("Password length is sufficient");
+    } else {
+        console.log("Password must be at least 8 characters long");
         success = false;
     }
-    if (!password.value.length >= 8) {
-        console.log("Password to short");
+    
+    if (password2.value === reppassword.value) {
+        console.log("Passwords match");
+    } else {
+        console.log("Passwords do not match");
         success = false;
-    }
-    if (password.value != repassword.value) {
-        console.log("Passwords not equal")
-        success = false;
-    }
-    if (!nameRegex.test(fname)) {
-        
     }
 
-    let success = regex.test(email.value) && password.value.length >= 8 && email.value.length > 0
-    && password.value === repassword.value && fname.value.length > 0 && lname.value.length > 0
-    && city.value.length > 0 && country.value.length > 0 && gender.value != "";
+    let dataObject = {
+        "email": document.getElementById("email2").value,
+        "password": password2.value,
+        "firstname": document.getElementById("fname").value,
+        "familyname": document.getElementById("lname").value,
+        "gender": document.getElementById("gender").value,
+        "city": document.getElementById("city").value,
+        "country": document.getElementById("country").value
+    };
 
-    console.log(success);
-};
+    if (!dataObject.city.length > 0 || !dataObject.firstname.length > 0 || !dataObject.familyname.length > 0
+        || !dataObject.gender.length > 0 || !dataObject.city.length > 0 || !dataObject.country.length > 0) {
+            success = false;
+            console.log("All fields are required");
+    }
+
+    if (success) {
+        let response = serverstub.signUp(dataObject);
+        console.log(response);
+
+        let signin = serverstub.signIn(dataObject.email, dataObject.password)
+        if (signin.success) {
+            localStorage.setItem("token", signin.data)
+            displayView();
+        }
+    }
+}
