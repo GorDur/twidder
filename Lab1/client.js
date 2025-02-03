@@ -21,6 +21,7 @@ validateLogin = function() {
         console.log("Password length is sufficient");
     } else {
         console.log("Password must be at least 8 characters long");
+        document.getElementById("login-label").innerHTML = "Password must be at least 8 characters";
         success = false;
     }
 
