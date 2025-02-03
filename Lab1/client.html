@@ -24,6 +24,7 @@
                         <div class="log-div">
                             <input type="submit" value="Login" id="log" onclick="return validateLogin()"></input>
                         </div>
+                        <p id="login-error" style="color: red; display: none;">Wrong username or password.</p> <!-- Hidden error message -->
                     </form>
                 </div>
                 <div class="signup">
@@ -74,7 +75,17 @@
             </div>
         </div>
     </script>
-    <script type="text/view" id="profileview">text line</script>
+    <script type="text/view" id="profileview">
+       <div class="container">
+            <div>
+                <h1>Header</h1>
+            </div>
+            <div class="logo">
+                <img src="wimage.png" id="logo" alt="logo"></img>
+            </div>
+            <input type="submit" value="SignOut" onclick="return logOut()"></input>
+        </div>  
+    </script>
 </head>
 <body>
 </body>
