@@ -27,8 +27,12 @@ validateLogin = function() {
     if (success) {
         let response = serverstub.signIn(document.getElementById("email").value, password.value);
         console.log(response);
-        localStorage.setItem("token", response.data)
-        displayView();
+        if (response.success) {
+            localStorage.setItem("token", response.data)
+            displayView();
+        } else {
+            console.log(response.message)
+        }
     }
 };
 
@@ -71,10 +75,21 @@ validateSignup = function() {
         let response = serverstub.signUp(dataObject);
         console.log(response);
 
-        let signin = serverstub.signIn(dataObject.email, dataObject.password)
-        if (signin.success) {
-            localStorage.setItem("token", signin.data)
-            displayView();
+        if (response.success) {
+            let signin = serverstub.signIn(dataObject.email, dataObject.password)
+            if (signin.success) {
+                localStorage.setItem("token", signin.data)
+                displayView();
+            }
         }
+    }
+}
+
+logOut = function() {
+    let response = serverstub.signOut(localStorage.getItem("token"));
+    console.log(response);
+    if (response.success) {
+        localStorage.removeItem("token");
+        displayView();
     }
 }
