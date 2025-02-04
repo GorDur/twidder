@@ -22,9 +22,9 @@
                             <input type="password" id="password" name="password" required></input>
                         </div>
                         <div class="log-div">
-                            <input type="submit" value="Login" id="log" onclick="return validateLogin()"></input>
+                            <input type="submit" value="Login" id="log" onclick="validateLogin();return false"></input>
                         </div>
-                        <p id="login-error" style="color: red; display: none;">Wrong username or password.</p> <!-- Hidden error message -->
+                        <p id="login-error" value=""></p>
                     </form>
                 </div>
                 <div class="signup">
@@ -71,6 +71,7 @@
                             <input type="submit" value="SignUp" id="sign" onclick="return validateSignup()"></input>
                         </div>
                     </form>
+                    <p id="signup-error"value=""></p>
                 </div>
             </div>
         </div>
@@ -78,12 +79,34 @@
     <script type="text/view" id="profileview">
        <div class="container">
             <div>
-                <h1>Header</h1>
+                <h1>Twidder Profile</h1>
             </div>
-            <div class="logo">
-                <img src="wimage.png" id="logo" alt="logo"></img>
+            <div class="tab-container">
+                <button class="tab-button active" onclick="openTab('home')">Home</button>
+                <button class="tab-button" onclick="openTab('browse')">Browse</button>
+                <button class="tab-button" onclick="openTab('account')">Account</button>
             </div>
-            <input type="submit" value="SignOut" onclick="return logOut()"></input>
+            <div id="home" class="tab-content">Home content goes here...</div>
+            <div id="browse" class="tab-content" style="display: none;">Browse content goes here...</div>
+            <div id="account" class="tab-content" style="display: none;">
+                <h2>Change Password</h2>
+                <div class="password-change">
+                    <label for="current-password">Current Password:</label>
+                    <input type="password" id="current-password">
+
+                    <label for="new-password">New Password:</label>
+                    <input type="password" id="new-password">
+
+                    <label for="repeat-new-password">Repeat New Password:</label>
+                    <input type="password" id="repeat-new-password">
+
+                    <button onclick="changePassword()">Change Password</button>
+                    <p id="password-message"></p>
+                </div>
+            </div>
+            <div class="signOut">
+                <input type="submit" value="SignOut" onclick="return logOut()"></input>
+            </div>
         </div>  
     </script>
 </head>
