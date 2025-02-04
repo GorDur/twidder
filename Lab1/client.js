@@ -12,28 +12,14 @@ window.onload = function() {
 
 validateLogin = function() {
     let password = document.getElementById("password");
-    
-    let success = true;
-    if (!document.getElementById("email").value) {
-        success = false;
-    }
-    if (password.value.length >= 8) {
-        console.log("Password length is sufficient");
-    } else {
-        console.log("Password must be at least 8 characters long");
-        document.getElementById("login-label").innerHTML = "Password must be at least 8 characters";
-        success = false;
-    }
 
-    if (success) {
-        let response = serverstub.signIn(document.getElementById("email").value, password.value);
-        console.log(response);
-        if (response.success) {
-            localStorage.setItem("token", response.data)
-            displayView();
-        } else {
-            console.log(response.message)
-        }
+    let response = serverstub.signIn(document.getElementById("email").value, password.value);
+    if (response.success) {
+        localStorage.setItem("token", response.data)
+        displayView();
+    } else {
+        console.log(response.message)
+        document.getElementById("login-label").innerHTML = response.message;
     }
 };
 
@@ -41,19 +27,20 @@ validateSignup = function() {
     let password2 = document.getElementById("password2");
     let reppassword = document.getElementById("repassword");
 
-    let success = true;
     if (password2.value.length >= 8) {
         console.log("Password length is sufficient");
     } else {
         console.log("Password must be at least 8 characters long");
-        success = false;
+        document.getElementById("signup-label").innerHTML = "Password must be at least 8 characters long";
+        return false;
     }
-    
+
     if (password2.value === reppassword.value) {
         console.log("Passwords match");
     } else {
         console.log("Passwords do not match");
-        success = false;
+        document.getElementById("signup-label").innerHTML = "Passwords do not match";
+        return false;
     }
 
     let dataObject = {
@@ -68,22 +55,22 @@ validateSignup = function() {
 
     if (!dataObject.city.length > 0 || !dataObject.firstname.length > 0 || !dataObject.familyname.length > 0
         || !dataObject.gender.length > 0 || !dataObject.city.length > 0 || !dataObject.country.length > 0) {
-            success = false;
             console.log("All fields are required");
+            document.getElementById("signup-label").innerHTML = "All fields are required";
+            return false;
     }
 
-    if (success) {
-        let response = serverstub.signUp(dataObject);
+    let response = serverstub.signUp(dataObject);
         console.log(response);
-
         if (response.success) {
             let signin = serverstub.signIn(dataObject.email, dataObject.password)
             if (signin.success) {
                 localStorage.setItem("token", signin.data)
                 displayView();
             }
+        } else {
+            document.getElementById("signup-label").innerHTML = response.message;
         }
-    }
 }
 
 logOut = function() {

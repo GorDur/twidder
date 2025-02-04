@@ -22,10 +22,10 @@
                             <input type="password" id="password" name="password" required></input>
                         </div>
                         <div class="log-div">
-                            <input type="submit" value="Login" id="log" onclick="return validateLogin()"></input>
+                            <input type="submit" value="Login" id="log" onclick="validateLogin();return false"></input>
                         </div>
                     </form>
-                    <label id="login-label" value=""></label>
+                    <text id="login-label" value=""></text>
                 </div>
                 <div class="signup">
                     <h2 id="signup-header">Sign up here</h2>
@@ -71,7 +71,7 @@
                             <input type="submit" value="SignUp" id="sign" onclick="return validateSignup()"></input>
                         </div>
                     </form>
-                    <label id="signup-label" value=""></label>
+                    <text id="signup-label" value=""></text>
                 </div>
             </div>
         </div>
