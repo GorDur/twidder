@@ -76,3 +76,71 @@ form label {
 #signup-header {
     text-align: center;
 }
+
+.tab-container {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.tab-button {
+    padding: 10px 20px;
+    background-color: lightgray;
+    border: none;
+    cursor: pointer;
+}
+
+.tab-button.active {
+    background-color: #E28848;
+    color: white;
+}
+
+.tab-content {
+    display: none;
+    padding: 20px;
+    border: 1px solid #ccc;
+    background-color: white;
+}
+
+.signOut {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.password-change {
+    display: flex;
+    flex-direction: column;
+    max-width: 300px;
+    margin-top: 10px;
+}
+
+.password-change label {
+    margin-top: 5px;
+}
+
+.password-change input {
+    padding: 8px;
+    margin-bottom: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.password-change button {
+    margin-top: 10px;
+    padding: 10px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 5px;
+}
+.password-change button:hover {
+    background-color: #0056b3;
+}
+
+#password-message {
+    margin-top: 3px;
+    font-weight: bold;
+}

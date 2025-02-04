@@ -17,6 +17,7 @@ validateLogin = function() {
     if (response.success) {
         localStorage.setItem("token", response.data)
         displayView();
+        openTab('home');
     } else {
         console.log(response.message)
         document.getElementById("login-label").innerHTML = response.message;
@@ -67,6 +68,7 @@ validateSignup = function() {
             if (signin.success) {
                 localStorage.setItem("token", signin.data)
                 displayView();
+                openTab('home');
             }
         } else {
             document.getElementById("signup-label").innerHTML = response.message;
@@ -79,5 +81,53 @@ logOut = function() {
     if (response.success) {
         localStorage.removeItem("token");
         displayView();
+    }
+}
+
+openTab = function(tabName) {
+    // Hide all tab content
+    document.querySelectorAll(".tab-content").forEach(tab => {
+        tab.style.display = "none";
+    });
+
+    // Remove 'active' class from all tab buttons
+    document.querySelectorAll(".tab-button").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    // Show the selected tab and mark it as active
+    document.getElementById(tabName).style.display = "block";
+    event.currentTarget.classList.add("active");
+};
+
+function changePassword() {
+    let currentPassword = document.getElementById("current-password").value;
+    let newPassword = document.getElementById("new-password").value;
+    let repeatPassword = document.getElementById("repeat-new-password").value;
+    let messageBox = document.getElementById("password-message");
+
+    messageBox.style.color = "red"; // Default error color
+
+    // Validate input
+    if (newPassword.length < 8) {
+        messageBox.textContent = "New password must be at least 8 characters long.";
+        return;
+    }
+    if (newPassword !== repeatPassword) {
+        messageBox.textContent = "Passwords do not match.";
+        return;
+    }
+    if (currentPassword === newPassword) {
+        messageBox.textContent = "New password must be different from the current password.";
+        return;
+    }
+
+    let token = localStorage.getItem("token");
+    let response = serverstub.changePassword(token, currentPassword, newPassword);
+
+    messageBox.textContent = response.message;
+
+    if (response.success) {
+        messageBox.style.color = "green";
     }
 }
