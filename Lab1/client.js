@@ -12,6 +12,8 @@ displayView = function() {
             reloadWall();
         }
     }, 0);
+
+
 };
 
 window.onload = function() {
@@ -236,9 +238,58 @@ reloadWall = function() {
             wallDiv.innerHTML = "<p>Error loading messages.</p>";
         }
     }
-}
+};
+browseUser = function() {
+    let email = document.getElementById("browse-email").value.trim();
+    let browseMessage = document.getElementById("browse-error");
+    let userHomeDiv = document.getElementById("browse-user-home");
+
+    userHomeDiv.style.display = "none"; // Hide the user's Home page
+    browseMessage.style.color = "red";
+
+    if (email === "") {
+        browseMessage.textContent = "Please enter a valid email address.";
+        return;
+    }
+
+    let token = localStorage.getItem("token");
+
+    response = serverstub.getUserDataByEmail(token, email);
+    if (response.success){
+        browseMessage.style.color = "green";
+        browseMessage.textContent = response.message;
+        let browseUser = response.data;
+        document.getElementById("browse-user-email").textContent = browseUser.email;
+        document.getElementById("browse-user-firstname").textContent = browseUser.firstname;
+        document.getElementById("browse-user-lastname").textContent = browseUser.familyname;
+        document.getElementById("browse-user-gender").textContent = browseUser.gender;
+        document.getElementById("browse-user-city").textContent = browseUser.city;
+        document.getElementById("browse-user-country").textContent = browseUser.country;
+
+        userHomeDiv.style.display = "block"; // Show the user's Home page
+        reloadBrowseWall(email); // Load the user's wall
+    }
+    else {
+        browseMessage.textContent = response.message;
+    }
 
 
+};
+postToBrowseUser = function() {
+    let token = localStorage.getItem("token");
+    let email = document.getElementById("browse-user-email").textContent;
+    let message = document.getElementById("browse-message-input").value.trim();
+
+    if (message === "") {
+        alert("Message cannot be empty!");
+        return;
+    }
+
+    
+};
+reloadBrowseWall = function() {
+
+};
 
 
 
