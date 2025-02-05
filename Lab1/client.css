@@ -74,16 +74,30 @@ form label {
     text-align: center;
     margin-top: 0;
 }
+.profile-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center; /* Center all children horizontally */
+    justify-content: flex-start; /* Align items to the top */
+    width: 100%; /* Stretch to full width */
+    max-width: 600px; /* Add a max width for better layout */
+    margin: 0 auto; /* Center container horizontally */
+    padding: 20px;
+}
 .tab-container {
     display: flex;
-    gap: 10px;
-    margin-bottom: 10px;
+    justify-content: center; /* Center the tabs horizontally */
+    gap: 10px; /* Add spacing between tabs */
+    margin-bottom: 20px; /* Add space below the tabs */
+    width: auto;
 }
 .tab-button {
     padding: 10px 20px;
     background-color: lightgray;
     border: none;
     cursor: pointer;
+    border-radius: 5px; /* Add rounded corners */
+    text-align: center;
 }
 .tab-button.active {
     background-color: #E28848;
@@ -91,9 +105,15 @@ form label {
 }
 .tab-content {
     display: none;
-    padding: 20px;
+    padding: 5px;
+    align-items: center;
     border: 1px solid #ccc;
     background-color: white;
+    width: 100%; /*Make the content stretch to fit its container*/
+    max-width: 600px; /* Add a maximum width to prevent it from being too wide */
+    margin: 0 auto; /* Center the content horizontally */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Optional: Add a slight shadow for aesthetics */
+    border-radius: 5px;
 }
 .signOut {
     display: flex;
@@ -103,24 +123,25 @@ form label {
 }
 .password-change {
     display: flex;
-    justify-content: center;
     flex-direction: column;
-    max-width: 300px;
-    max-height: 230px;
-    margin-top: 0px;
+    align-items: center;
+    justify-content: flex-start; /* Adjust vertical alignment */
+    width: 100%;
+    margin: auto;
+    padding-top: 20px;
 }
 .password-change label {
-    margin-top: 2px;
+    margin-top: 10px;
 }
 .password-change input {
-    padding: 4px;
-    margin-bottom: 5px;
+    padding: 5px;
+    margin-bottom: 10px;
     border: 1px solid #ccc;
     border-radius: 5px;
 }
 .password-change button {
-    margin-top: 5px;
-    padding: 5px;
+    margin-top: 10px;
+    padding: 10px;
     background-color: #007bff;
     color: white;
     border: none;
@@ -134,4 +155,24 @@ form label {
     margin-top: 3px;
     font-weight: bold;
     font-size: small;
+}
+#post-message {
+    margin-top: 3px;
+    font-weight: bold;
+    font-size: small;
+}
+#message-input {
+    width: 80%;
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.wall-message {
+    padding: 10px;
+    margin: 5px 0;
+    background-color: #f9f9f9;
+    border-left: 4px solid #007bff;
+    border-radius: 5px;
 }

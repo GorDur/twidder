@@ -5,7 +5,13 @@ displayView = function() {
         document.body.innerHTML = document.getElementById("profileview").innerHTML;
     }
 
-    setTimeout(() => openTab('home', null), 0);
+    setTimeout(() => {
+        if (document.getElementById("home")) {
+            openTab('home', null);
+            loadUserInfo();
+            reloadWall();
+        }
+    }, 0);
 };
 
 window.onload = function() {
@@ -155,5 +161,84 @@ changePassword = function() {
     if (response.success) {
         messageBox.style.color = "green";
     }
+};
+loadUserInfo = function() {
+    let token = localStorage.getItem("token");
+    let response = serverstub.getUserDataByToken(token);
+
+    if (response.success) {
+        let user = response.data;
+        document.getElementById("user-email").textContent = user.email;
+        document.getElementById("user-firstname").textContent = user.firstname;
+        document.getElementById("user-lastname").textContent = user.familyname;
+        document.getElementById("user-gender").textContent = user.gender;
+        document.getElementById("user-city").textContent = user.city;
+        document.getElementById("user-country").textContent = user.country;
+    } else {
+        console.log("Error loading user info:", response.message);
+    }
+};
+postMessage = function() {
+    let token = localStorage.getItem("token");
+    let message = document.getElementById("message-input").value.trim();
+    let postMessage = document.getElementById("post-message");
+
+    postMessage.style.color = "red";
+    postMessage.textContent = "";
+
+    if (message === "") {
+        postMessage.textContent = ("Message cannot be empty!");
+        return;
+    }
+
+    let response = serverstub.postMessage(token, message, null);
+
+    if (response.success) {
+        document.getElementById("message-input").value = ""; // Clear the input field
+        postMessage.style.color = "green";
+        postMessage.textContent = (response.message);
+        reloadWall(); // Refresh the wall
+    } else {
+        postMessage.textContent = (response.message);
+    }
+};
+reloadWall = function() {
+    let token = localStorage.getItem("token");
+    let response = serverstub.getUserMessagesByToken(token);
+
+    let wallDiv = document.getElementById("user-wall");
+
+    if (response.success) {
+        let messages = response.data;
+
+        if (messages.length === 0 && wallDiv.children.length === 0) {
+            // Show "No messages" only if the wall is empty
+            wallDiv.innerHTML = "<p>No messages yet.</p>";
+            return;
+        }
+
+        messages.forEach(msg => {
+            // Check if the message is already displayed (to avoid duplicates)
+            let isMessageDisplayed = Array.from(wallDiv.children).some(
+                child => child.textContent.includes(msg.content)
+            );
+
+            if (!isMessageDisplayed) {
+                let messageElement = document.createElement("div");
+                messageElement.classList.add("wall-message");
+                messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
+                wallDiv.appendChild(messageElement);
+            }
+        });
+    } else {
+        console.log("Error loading wall messages:", response.message);
+        if (wallDiv.children.length === 0) {
+            wallDiv.innerHTML = "<p>Error loading messages.</p>";
+        }
+    }
 }
+
+
+
+
 
