@@ -273,8 +273,31 @@ browseUser = function() {
 
 }
 postToBrowseUser = function() {
+    let token = localStorage.getItem("token");
+    let email = document.getElementById("browse-user-email").textContent;
+    let message = document.getElementById("browse-message-input").value.trim();
+    let postError = document.getElementById("browse-post-error");
 
-}
+    postError.style.color = "red";
+    postError.textContent = "";
+
+    if (message === "") {
+        postError.textContent = ("Message cannot be empty!");
+        return;
+    }
+
+    let response = serverstub.postMessage(token, message, email);
+
+    if (response.success) {
+        postError.style.color = "green";
+        postError.textContent = (response.message);
+        document.getElementById("browse-message-input").value = ""; // Clear the input field
+        reloadBrowseWall(email); // Reload the wall to show the new message
+    } else {
+        postError = (response.message); // Show error if the message could not be posted
+    }
+};
+
 reloadBrowseWall = function() {
     let token = localStorage.getItem("token");
     let response = serverstub.getUserMessagesByEmail(token, document.getElementById("browse-user-email").textContent);
