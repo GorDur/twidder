@@ -203,10 +203,6 @@ textarea{
     border: 1px solid #ccc;
     border-radius: 5px;
 }
-.browse-form button:hover {
-    background-color: #0056b3;
-}
-
 #browse-user-wall {
     margin-top: 10px;
 }
