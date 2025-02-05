@@ -4,6 +4,14 @@ displayView = function() {
     } else {
         document.body.innerHTML = document.getElementById("profileview").innerHTML;
     }
+
+    setTimeout(() => {
+        if (document.getElementById("home")) {
+            openTab('home', null);
+            loadUserInfo();
+            reloadWall();
+        }
+    }, 0);
 };
 
 window.onload = function() {
@@ -12,37 +20,31 @@ window.onload = function() {
 
 validateLogin = function() {
     let password = document.getElementById("password");
+    let errorMsg = document.getElementById("login-error");
+    
+    errorMsg.style.color = "red";
+    errorMsg.textContent = "";
 
     let response = serverstub.signIn(document.getElementById("email").value, password.value);
+    console.log(response);
     if (response.success) {
         localStorage.setItem("token", response.data)
+        localStorage.setItem("tokenToEmail", JSON.stringify({ [token]: dataObject.email}));
         displayView();
-        openTab('home');
     } else {
         console.log(response.message)
-        document.getElementById("login-label").innerHTML = response.message;
+        errorMsg.textContent = response.message;
     }
 };
 
 validateSignup = function() {
     let password2 = document.getElementById("password2");
     let reppassword = document.getElementById("repassword");
+    let errorMsg = document.getElementById("signup-error");
 
-    if (password2.value.length >= 8) {
-        console.log("Password length is sufficient");
-    } else {
-        console.log("Password must be at least 8 characters long");
-        document.getElementById("signup-label").innerHTML = "Password must be at least 8 characters long";
-        return false;
-    }
-
-    if (password2.value === reppassword.value) {
-        console.log("Passwords match");
-    } else {
-        console.log("Passwords do not match");
-        document.getElementById("signup-label").innerHTML = "Passwords do not match";
-        return false;
-    }
+    let success = true;
+    errorMsg.style.color = "red";
+    errorMsg.textContent = "";
 
     let dataObject = {
         "email": document.getElementById("email2").value,
@@ -56,24 +58,33 @@ validateSignup = function() {
 
     if (!dataObject.city.length > 0 || !dataObject.firstname.length > 0 || !dataObject.familyname.length > 0
         || !dataObject.gender.length > 0 || !dataObject.city.length > 0 || !dataObject.country.length > 0) {
-            console.log("All fields are required");
-            document.getElementById("signup-label").innerHTML = "All fields are required";
-            return false;
+            success = false;
+            errorMsg.textContent = ("All fields are required.");
     }
 
-    let response = serverstub.signUp(dataObject);
+    if (password2.value.length < 8) {
+        errorMsg.textContent = ("Password must be at least 8 characters long.");
+        success = false;
+    }
+    
+    if (password2.value !== reppassword.value) {
+        errorMsg.textContent = ("Passwords do not match.");
+        success = false;
+    }
+
+    if (success) {
+        let response = serverstub.signUp(dataObject);
         console.log(response);
+
         if (response.success) {
             let signin = serverstub.signIn(dataObject.email, dataObject.password)
             if (signin.success) {
                 localStorage.setItem("token", signin.data)
                 displayView();
-                openTab('home');
             }
-        } else {
-            document.getElementById("signup-label").innerHTML = response.message;
         }
-}
+    }
+};
 
 logOut = function() {
     let response = serverstub.signOut(localStorage.getItem("token"));
@@ -82,9 +93,9 @@ logOut = function() {
         localStorage.removeItem("token");
         displayView();
     }
-}
+};
 
-openTab = function(tabName) {
+openTab = function(tabName, event=null) {
     // Hide all tab content
     document.querySelectorAll(".tab-content").forEach(tab => {
         tab.style.display = "none";
@@ -97,18 +108,38 @@ openTab = function(tabName) {
 
     // Show the selected tab and mark it as active
     document.getElementById(tabName).style.display = "block";
-    event.currentTarget.classList.add("active");
+    
+    // Mark the clicked tab button as active
+    if (event) {
+        event.currentTarget.classList.add("active");
+    } else {
+        // If called without event (page load), manually activate the Home tab button
+        let homeTabButton = document.querySelector(".tab-button:first-child"); // First tab button
+        if (homeTabButton) {
+            homeTabButton.classList.add("active");
+        }
+    }
+    
 };
 
-function changePassword() {
+changePassword = function() {
     let currentPassword = document.getElementById("current-password").value;
     let newPassword = document.getElementById("new-password").value;
     let repeatPassword = document.getElementById("repeat-new-password").value;
     let messageBox = document.getElementById("password-message");
 
-    messageBox.style.color = "red"; // Default error color
+    messageBox.style.color = "red";
+    messageBox.textContent = "";
+
+    let token = localStorage.getItem("token");
+    let userEmail = serverstub.getUserDataByToken(token).data.email;
+    let userPassword = JSON.parse(localStorage.getItem("users"))[userEmail].password;
 
     // Validate input
+    if (currentPassword !== userPassword) {
+        messageBox.textContent = "Incorrect current password.";
+        return;
+    }
     if (newPassword.length < 8) {
         messageBox.textContent = "New password must be at least 8 characters long.";
         return;
@@ -122,7 +153,7 @@ function changePassword() {
         return;
     }
 
-    let token = localStorage.getItem("token");
+    
     let response = serverstub.changePassword(token, currentPassword, newPassword);
 
     messageBox.textContent = response.message;
@@ -130,4 +161,84 @@ function changePassword() {
     if (response.success) {
         messageBox.style.color = "green";
     }
+};
+loadUserInfo = function() {
+    let token = localStorage.getItem("token");
+    let response = serverstub.getUserDataByToken(token);
+
+    if (response.success) {
+        let user = response.data;
+        document.getElementById("user-email").textContent = user.email;
+        document.getElementById("user-firstname").textContent = user.firstname;
+        document.getElementById("user-lastname").textContent = user.familyname;
+        document.getElementById("user-gender").textContent = user.gender;
+        document.getElementById("user-city").textContent = user.city;
+        document.getElementById("user-country").textContent = user.country;
+    } else {
+        console.log("Error loading user info:", response.message);
+    }
+};
+postMessage = function() {
+    let token = localStorage.getItem("token");
+    let message = document.getElementById("message-input").value.trim();
+    let postMessage = document.getElementById("post-message");
+
+    postMessage.style.color = "red";
+    postMessage.textContent = "";
+
+    if (message === "") {
+        postMessage.textContent = ("Message cannot be empty!");
+        return;
+    }
+
+    let response = serverstub.postMessage(token, message, null);
+
+    if (response.success) {
+        document.getElementById("message-input").value = ""; // Clear the input field
+        postMessage.style.color = "green";
+        postMessage.textContent = (response.message);
+        reloadWall(); // Refresh the wall
+    } else {
+        postMessage.textContent = (response.message);
+    }
+};
+reloadWall = function() {
+    let token = localStorage.getItem("token");
+    let response = serverstub.getUserMessagesByToken(token);
+
+    let wallDiv = document.getElementById("user-wall");
+
+    if (response.success) {
+        let messages = response.data;
+
+        if (messages.length === 0 && wallDiv.children.length === 0) {
+            // Show "No messages" only if the wall is empty
+            wallDiv.innerHTML = "<p>No messages yet.</p>";
+            return;
+        }
+
+        messages.forEach(msg => {
+            // Check if the message is already displayed (to avoid duplicates)
+            let isMessageDisplayed = Array.from(wallDiv.children).some(
+                child => child.textContent.includes(msg.content)
+            );
+
+            if (!isMessageDisplayed) {
+                let messageElement = document.createElement("div");
+                messageElement.classList.add("wall-message");
+                messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
+                wallDiv.appendChild(messageElement);
+            }
+        });
+    } else {
+        console.log("Error loading wall messages:", response.message);
+        if (wallDiv.children.length === 0) {
+            wallDiv.innerHTML = "<p>Error loading messages.</p>";
+        }
+    }
 }
+
+
+
+
+
