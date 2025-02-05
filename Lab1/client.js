@@ -237,8 +237,80 @@ reloadWall = function() {
         }
     }
 }
+browseUser = function() {
+    let email = document.getElementById("browse-email").value.trim();
+    let browseMessage = document.getElementById("browse-error");
+    let userHomeDiv = document.getElementById("browse-user-home");
 
+    userHomeDiv.style.display = "none"; // Hide the user's Home page
+    browseMessage.style.color = "red";
 
+    if (email === "") {
+        browseMessage.textContent = "Please enter a valid email address.";
+        return;
+    }
+
+    let token = localStorage.getItem("token");
+
+    response = serverstub.getUserDataByEmail(token, email);
+    if (response.success){
+        browseMessage.style.color = "green";
+        browseMessage.textContent = response.message;
+        let browseUser = response.data;
+        document.getElementById("browse-user-email").textContent = browseUser.email;
+        document.getElementById("browse-user-firstname").textContent = browseUser.firstname;
+        document.getElementById("browse-user-lastname").textContent = browseUser.familyname;
+        document.getElementById("browse-user-gender").textContent = browseUser.gender;
+        document.getElementById("browse-user-city").textContent = browseUser.city;
+        document.getElementById("browse-user-country").textContent = browseUser.country;
+
+        userHomeDiv.style.display = "block"; // Show the user's Home page
+        reloadBrowseWall(email); // Load the user's wall
+    }
+    else {
+        browseMessage.textContent = response.message;
+    }
+
+}
+postToBrowseUser = function() {
+
+}
+reloadBrowseWall = function() {
+    let token = localStorage.getItem("token");
+    let response = serverstub.getUserMessagesByEmail(token, document.getElementById("browse-user-email").textContent);
+
+    let wallDiv = document.getElementById("browse-user-wall");
+
+    if (response.success) {
+        let messages = response.data;
+
+        if (messages.length === 0 && wallDiv.children.length === 0) {
+            // Show "No messages" only if the wall is empty
+            wallDiv.innerHTML = "<p>No messages yet.</p>";
+            return;
+        }
+
+        messages.forEach(msg => {
+            // Check if the message is already displayed (to avoid duplicates)
+            let isMessageDisplayed = Array.from(wallDiv.children).some(
+                child => child.textContent.includes(msg.content)
+            );
+
+            if (!isMessageDisplayed) {
+                let messageElement = document.createElement("div");
+                messageElement.classList.add("browse-wall-message");
+                messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
+                wallDiv.appendChild(messageElement);
+            }
+        });
+    } else {
+        console.log("Error loading wall messages:", response.message);
+        if (wallDiv.children.length === 0) {
+            wallDiv.innerHTML = "<p>Error loading messages.</p>";
+        }
+    }
+
+}
 
 
 

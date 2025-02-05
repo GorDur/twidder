@@ -176,3 +176,55 @@ form label {
     border-left: 4px solid #007bff;
     border-radius: 5px;
 }
+textarea {
+    resize: none;
+}
+#browse-email {
+    width: 80%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+.browse-form button {
+    padding: 10px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 5px;
+}
+.browse-form button:hover {
+    background-color: #E28848;
+}
+#browse-message-input {
+    width: 80%;
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+.browse-form button:hover {
+    background-color: #0056b3;
+}
+
+#browse-user-wall {
+    margin-top: 10px;
+}
+#browse-error {
+    margin-top: 2px;
+    font-weight: bold;
+    font-size: small;
+}
+#browse-post-error {
+    margin-top: 2px;
+    font-weight: bold;
+    font-size: small;
+}
+.browse-wall-message {
+    padding: 10px;
+    margin: 5px 0;
+    background-color: #f9f9f9;
+    border-left: 4px solid #007bff;
+    border-radius: 5px;
+}
