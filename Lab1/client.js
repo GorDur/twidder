@@ -301,7 +301,39 @@ postToBrowseUser = function() {
 
 };
 reloadBrowseWall = function() {
+    let token = localStorage.getItem("token");
+    let response = serverstub.getUserMessagesByEmail(token, document.getElementById("browse-user-email").textContent);
 
+    let wallDiv = document.getElementById("browse-user-wall");
+
+    if (response.success) {
+        let messages = response.data;
+
+        if (messages.length === 0 && wallDiv.children.length === 0) {
+            // Show "No messages" only if the wall is empty
+            wallDiv.innerHTML = "<p>No messages yet.</p>";
+            return;
+        }
+
+        messages.forEach(msg => {
+            // Check if the message is already displayed (to avoid duplicates)
+            let isMessageDisplayed = Array.from(wallDiv.children).some(
+                child => child.textContent.includes(msg.content)
+            );
+
+            if (!isMessageDisplayed) {
+                let messageElement = document.createElement("div");
+                messageElement.classList.add("browse-wall-message");
+                messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
+                wallDiv.appendChild(messageElement);
+            }
+        });
+    } else {
+        console.log("Error loading wall messages:", response.message);
+        if (wallDiv.children.length === 0) {
+            wallDiv.innerHTML = "<p>Error loading messages.</p>";
+        }
+    }
 };
 
 

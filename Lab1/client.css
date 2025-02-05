@@ -216,3 +216,10 @@ textarea{
     font-weight: bold;
     font-size: small;
 }
+.browse-wall-message {
+    padding: 10px;
+    margin: 5px 0;
+    background-color: #f9f9f9;
+    border-left: 4px solid #007bff;
+    border-radius: 5px;
+}
