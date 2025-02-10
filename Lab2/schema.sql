@@ -1,0 +1,16 @@
+create table user(email varchar(64) primary key, 
+                  password varchar(64), 
+                  firstname varchar(64),
+                  familyname varchar(64),
+                  gender varchar(16),
+                  city varchar(64),
+                  country varchar(64));
+                
+create table loggedinusers(email varchar(64) primary key,
+                           token text default (lower(hex(randomblob(16)))),
+                           foreign key(email) references user(email));
+        
+create table messages(email varchar(64),
+                      id text default (lower(hex(randomblob(16)))),
+                      message text varchar(128),
+                      foreign key(email) references user(email));
