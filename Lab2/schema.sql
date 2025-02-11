@@ -11,6 +11,6 @@ create table loggedinusers(email varchar(64) primary key,
                            foreign key(email) references user(email));
         
 create table messages(email varchar(64),
-                      id text default (lower(hex(randomblob(16)))),
+                      id text default (lower(hex(randomblob(16)))) primary key,
                       message text varchar(128),
                       foreign key(email) references user(email));
