@@ -1,6 +1,9 @@
 # !source ../venv/bin/activate - to set python virtual environment
 # !deactivate - to unset
 
+# to reset db, delete 'database.db' and then
+# !sqlite3 database.db < schema.sql - to create new db
+
 from flask import Flask, request, jsonify
 import database_helper
 app = Flask(__name__)
@@ -26,12 +29,12 @@ def sign_up():
         data = request.get_json()
         if data is not None:
             result = database_helper.sign_up(data['email'], \
-                                    data['password'], \
-                                    data['firstname'], \
-                                    data['familyname'], \
-                                    data['gender'], \
-                                    data['city'], \
-                                    data['country'])
+                                             data['password'], \
+                                             data['firstname'], \
+                                             data['familyname'], \
+                                             data['gender'], \
+                                             data['city'], \
+                                             data['country'])
             return jsonify(result), 200
         else:
             return jsonify(''), 400
@@ -50,7 +53,7 @@ def sign_out():
     except Exception as e:
         return jsonify(f'{e}'), 500
 
-@app.route('/change_password', methods=['GET','POST','PUT'], endpoint='change_password')
+@app.route('/change_password', methods=['PUT'], endpoint='change_password')
 def change_password():
     try:
         data = request.get_json()
@@ -68,7 +71,7 @@ def change_password():
     except Exception as e:
         return jsonify(f'{e}'), 500
     
-@app.route('/get_user_data_by_token', methods=['GET','POST'], endpoint='get_user_data_by_token')
+@app.route('/get_user_data_by_token', methods=['GET'], endpoint='get_user_data_by_token')
 def get_user_data_by_token():
     try:
         headers = request.headers

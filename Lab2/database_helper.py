@@ -23,8 +23,8 @@ def sign_in(email, password):
         if email is None or password is None:
             return result(False, "Fields can not be empty", {})
         
-        if not re.match(email_pattern, email):
-            return result(False, "Invalid email", {})
+        if not re.match(email_pattern, email) or len(password) < 8:
+            return result(False, "Invalid email or password", {})
         
         db = get_db()
         cursor = db.execute('select email from user where email = ? and password = ?;', (email, password))
@@ -32,7 +32,7 @@ def sign_in(email, password):
         cursor.close()
 
         if len(matches) == 0:
-            return result(False, "Invalid email or password", {})
+            return result(False, "Wrong email or password", {})
         
         db.execute('insert into loggedinusers (email) values(?);', (email,))
         db.commit()
@@ -53,8 +53,8 @@ def sign_up(email, password, firstname, familyname, gender, city, country):
         if not re.match(email_pattern, email) or len(password) < 8:
             return result(False, "Invalid email or password", {})
         
-        if len(firstname) == 0 or len(familyname) == 0 or len(gender) == 0 or len(city) == 0 or len(country) == 0:
-            return result(False, "Fields can not be empty", {})
+        # if len(firstname) == 0 or len(familyname) == 0 or len(gender) == 0 or len(city) == 0 or len(country) == 0:
+        #     return result(False, "Fields can not be empty", {})
         
         db = get_db()
         cursor = db.execute('select * from user where email = ?;', (email,))
