@@ -102,101 +102,25 @@ def update_password(email, newpassword):
     except Exception as e:
         print(e)
         raise e
-    
-def get_user_messages_by_token(token):
+
+def get_user_messages(email):
+    db = get_db()
+    cursor = db.execute('select message from messages where email = ?;', (email,))
+    matches = cursor.fetchall()
+    cursor.close()
+
+    messages = []
+    for index in range(len(matches)):
+        messages.append(matches[index][0])
+
+    return messages
+
+def add_message(email, message):
     try:
-        if token is None:
-            return result(False, "Token can not be empty", {})
-        
         db = get_db()
-        cursor = db.execute('select email from loggedinusers where token = ?;', (token,))
-        matches = cursor.fetchall()
-        cursor.close()
-
-        if len(matches) == 0:
-            return result(False, "Invalid token", {})
-        
-        email = matches[0][0]
-        
-        cursor = db.execute('select message from messages where email = ?;', (email,))
-        matches = cursor.fetchall()
-        cursor.close()
-
-        messages = []
-        for index in range(len(matches)):
-            messages.append(matches[index][0])
-        
-        return result(True, "User messages retrieved", messages)
-    except Exception as e:
-        print(e)
-        raise e
-    
-def get_user_messages_by_email(token, email):
-    try:
-        if token is None or email is None:
-            return result(False, "Token or email can not be empty", {})
-        
-        if not re.match(email_pattern, email):
-            return result(False, "Invalid email", {})
-        
-        db = get_db()
-        cursor = db.execute('select token from loggedinusers where token = ?;', (token,))
-        matches = cursor.fetchall()
-        cursor.close()
-
-        if len(matches) == 0:
-            return result(False, "Invalid token", {})
-        
-        cursor = db.execute('select email from user where email = ?;', (email,))
-        matches = cursor.fetchall()
-        cursor.close()
-
-        if len(matches) == 0:
-            return result(False, "User not found", {})
-        
-        cursor = db.execute('select message from messages where email = ?;', (email,))
-        matches = cursor.fetchall()
-        cursor.close()
-
-        messages = []
-        for index in range(len(matches)):
-            messages.append(matches[index][0])
-        
-        return result(True, "User messages retrieved", messages)
-    except Exception as e:
-        print(e)
-        raise e
-    
-def post_message(token, message, email):
-    try:
-        if token is None or email is None or message is None:
-            return result(False, "Token, email or message can not be empty", {})
-        
-        if not re.match(email_pattern, email):
-            return result(False, "Invalid email", {})
-        
-        if len(message) == 0:
-            return result(False, "Empty message not allowed", {})
-
-        db = get_db()
-        cursor = db.execute('select token from loggedinusers where token = ?;', (token,))
-        matches = cursor.fetchall()
-        cursor.close()
-
-        if len(matches) == 0:
-            return result(False, "Invalid token", {})
-        
-        cursor = db.execute('select email from user where email = ?;', (email,))
-        matches = cursor.fetchall()
-        cursor.close()
-
-        if len(matches) == 0:
-            return result(False, "User not found", {})
-        
         db.execute('insert into messages (email, message) values(?, ?);', (email, message))
         db.commit()
-        
-        return result(True, "Message posted", {})
+        return True
     except Exception as e:
         print(e)
         raise e
