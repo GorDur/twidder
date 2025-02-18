@@ -159,7 +159,7 @@ class FlaskAppTests(unittest.TestCase):
                     print(f"test_03_sign_in missing password passed: âœ…")
             except requests.exceptions.HTTPError as e:
                 logging.warning(f"HTTPError occurred: {e}")
-                print(data)
+                print(e)
                 print(f"test_03_sign_in crashed: âŒ")
             except requests.exceptions.RequestException as e:
                 self.fail(f"RequestException occurred: {e}")

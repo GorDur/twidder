@@ -6,36 +6,74 @@
 
 from flask import Flask, request, jsonify
 import database_helper
+import re
 app = Flask(__name__)
+
+email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+
+def response(success: bool, message: str, data = {}) -> dict:
+    return {
+        'success': success,
+        'message': message,
+        'data': data
+    }
 
 @app.route('/sign_in', methods=['POST'], endpoint='sign_in')
 def sign_in():
     try:
         data = request.get_json()
         if data is not None:
-            if 'username' in data and 'password' in data:
-                result = database_helper.sign_in(data['username'], data['password'])
-                return jsonify(result), 200
-            else:
-                return jsonify(''), 400
+            email = data.get('username')
+            password = data.get('password')
+            if email is None or password is None:
+                return jsonify(response(False, "Fields can not be empty")), 200
+            
+            if not re.match(email_pattern, email) or len(password) < 8:
+                return jsonify(response(False, "Invalid email or password")), 200
+            
+            user = database_helper.find_user(email)
+
+            if user is None:
+                return jsonify(response(False, "User not found")), 200
+            
+            if user['password'] != password:
+                return jsonify(response(False, "Wrong password")), 200
+            
+            token = database_helper.log_in_user(email)
+            
+            return jsonify(response(True, "Successfully logged in", token)), 200
         else:
             return jsonify(''), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(f'{e}, {password}'), 500
     
 @app.route('/sign_up', methods=['POST'], endpoint='sign_up')
 def sign_up():
     try:
         data = request.get_json()
         if data is not None:
-            result = database_helper.sign_up(data['email'], \
-                                             data['password'], \
-                                             data['firstname'], \
-                                             data['familyname'], \
-                                             data['gender'], \
-                                             data['city'], \
-                                             data['country'])
-            return jsonify(result), 200
+            user = {
+                'email': data['email'],
+                'password': data['password'],
+                'firstname': data['firstname'],
+                'familyname': data['familyname'],
+                'gender': data['gender'],
+                'city': data['city'],
+                'country': data['country']
+            }
+
+            if user['email'] is None or user['password'] is None or user['firstname'] is None or \
+                user['familyname'] in None or user['gender'] is None or user['city'] is None or \
+                user['country'] is None:
+                return jsonify(response(False, "Missing fields")), 200
+            
+            if database_helper.find_user(user['email']) is not None:
+                return jsonify(response(False, "User already exists")), 200
+            
+            if not re.match(email_pattern, user['email']) or len(user['password']) < 8:
+                return jsonify(response(False, "Invalid email or password")), 200
+            
+            return jsonify(response(database_helper.sign_up_user(user), "Successfully signed up")), 200
         else:
             return jsonify(''), 400
     except Exception as e:
@@ -46,8 +84,15 @@ def sign_out():
     try:
         headers = request.headers
         if headers is not None:
-            result = database_helper.sign_out(headers.get('Authorization'))
-            return jsonify(result), 200
+            token = headers['Authorization']
+            if token is None:
+                return jsonify(response(False, "Token is missing")), 200
+            
+            user_email = database_helper.find_logged_in_user(token)
+            if user_email is None:
+                return jsonify(response(False, "Invalid token")), 200
+            
+            return jsonify(response(database_helper.log_out_user(user_email), "Succesfully signed out")), 200
         else:
             return jsonify(''), 400
     except Exception as e:
@@ -59,13 +104,29 @@ def change_password():
         data = request.get_json()
         headers = request.headers
         if data is not None and headers is not None:
-            if 'Authorization' in headers and 'oldpassword' in data and 'newpassword' in data:
-                result = database_helper.change_password(headers['Authorization'], \
-                                                          data['oldpassword'], \
-                                                          data['newpassword'])
-                return jsonify(result), 200
-            else:
-                return jsonify(''), 400
+            token = headers['Authorization']
+            oldpassword = data['oldpassword']
+            newpassword = data['newpassword']
+
+            if token is None or oldpassword is None or newpassword is None:
+                return jsonify(response(False, "No field can be empty")), 200
+            
+            if len(newpassword) < 8:
+                return jsonify(response(False, "Invalid new password")), 200
+            
+            user_email = database_helper.find_logged_in_user(token)
+            if user_email is None:
+                return jsonify(response(False, "Invalid token")), 200
+            
+            user = database_helper.find_user(user_email)
+            if user is None:
+                return jsonify(response(False, "User not found")), 200
+            
+            if user['password'] != oldpassword:
+                return jsonify(response(False, "Wrong old password"))
+            
+            return jsonify(response(database_helper.update_password(user_email, newpassword), \
+                                     "Successfully changed password")), 200
         else:
             return jsonify(''), 400
     except Exception as e:
@@ -76,8 +137,19 @@ def get_user_data_by_token():
     try:
         headers = request.headers
         if headers is not None:
-            result = database_helper.get_user_data_by_token(headers.get('Authorization'))
-            return jsonify(result), 200
+            token = headers['Authorization']
+            if token is None:
+                return jsonify(response(False, "Invalid token")), 200
+            
+            user_email = database_helper.find_logged_in_user(token)
+            if user_email is None:
+                return jsonify(response(False, "Invalid token")), 200
+            
+            user = database_helper.find_user(user_email)
+            if user is None:
+                return jsonify(response(False, "User not found")), 200
+            
+            return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
             return jsonify(''), 400
     except Exception as e:
@@ -88,8 +160,18 @@ def get_user_data_by_email(email):
     try:
         headers = request.headers
         if headers is not None:
-            result = database_helper.get_user_data_by_email(headers.get('Authorization'), email)
-            return jsonify(result), 200
+            token = headers['Authorization']
+            if token is None:
+                return jsonify(response(False, "Invalid token")), 200
+            
+            if database_helper.find_logged_in_user(token) is None:
+                return jsonify(response(False, "Invalid token")), 200
+            
+            user = database_helper.find_user(email)
+            if user is None:
+                return jsonify(response(False, "User not found")), 200
+            
+            return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
             return jsonify(''), 400
     except Exception as e:
