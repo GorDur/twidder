@@ -100,7 +100,7 @@ def sign_out():
     try:
         headers = request.headers
         if headers is not None:
-            token = headers['Authorization']
+            token = headers.get('Authorization')
             if token is None:
                 return jsonify(response(False, "Token missing")), 200
             
@@ -120,7 +120,7 @@ def change_password():
         data = request.get_json()
         headers = request.headers
         if data is not None and headers is not None:
-            token = headers['Authorization']
+            token = headers.get('Authorization')
             oldpassword = data['oldpassword']
             newpassword = data['newpassword']
 
@@ -153,7 +153,7 @@ def get_user_data_by_token():
     try:
         headers = request.headers
         if headers is not None:
-            token = headers['Authorization']
+            token = headers.get('Authorization')
             if token is None:
                 return jsonify(response(False, "Token missing")), 200
             
@@ -176,7 +176,7 @@ def get_user_data_by_email(email):
     try:
         headers = request.headers
         if headers is not None:
-            token = headers['Authorization']
+            token = headers.get('Authorization')
             if token is None:
                 return jsonify(response(False, "Token missing")), 200
             
@@ -201,7 +201,7 @@ def get_user_messages_by_token():
     try:
         headers = request.headers
         if headers is not None:
-            token = headers['Authorization']
+            token = headers.get('Authorization')
             if token is None:
                 return jsonify(response(False, "Token missing")), 200
             
@@ -222,7 +222,7 @@ def get_user_messages_by_email(email):
     try:
         headers = request.headers
         if headers is not None:
-            token = headers['Authorization']
+            token = headers.get('Authorization')
             if token is None:
                 return jsonify(response(False, "Token missing")), 200
             
@@ -250,13 +250,16 @@ def post_message():
         data = request.get_json()
         headers = request.headers
         if data is not None and headers is not None:
-            token = headers['Authorization']
+            token = headers.get('Authorization')
             if token is None:
                 return jsonify(response(False, "Token missing")), 200
             
             message = data['message']
-            if message is None or len(message) == 0:
+            if message is None:
                 return jsonify(response(False, "Message missing")), 200
+            
+            if len(message) == 0:
+                return jsonify(response(False, "Message cannot have length 0")), 200
             
             email = data['email']
             if email is None:
@@ -269,11 +272,11 @@ def post_message():
             if user_email is None:
                 return jsonify(response(False, "Invalid token")), 200
             
-            user = database_helper.find_user(user_email)
+            user = database_helper.find_user(email)
             if user is None:
                 return jsonify(response(False, "User not found")), 200
             
-            return jsonify(response(database_helper.add_message(user_email, message)))
+            return jsonify(response(database_helper.add_message(user_email, message), "Message posted")), 200
         else:
             return jsonify(''), 400
     except Exception as e:
