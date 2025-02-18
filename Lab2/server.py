@@ -165,6 +165,8 @@ def get_user_data_by_token():
             if user is None:
                 return jsonify(response(False, "User not found")), 200
             
+            del user['password']
+            
             return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
             return jsonify(''), 400
@@ -189,6 +191,8 @@ def get_user_data_by_email(email):
             user = database_helper.find_user(email)
             if user is None:
                 return jsonify(response(False, "User not found")), 200
+            
+            del user['password']
             
             return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
