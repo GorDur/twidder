@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Twidder</title>
+    <link href="../static/client.css" type="text/css" rel="stylesheet">
+    <script src="../static/client.js"></script>
+    <script type="text/view" id="welcomeview">
+        <div class="container">
+            <div class="logo">
+                <img src="wimage.png" id="logo" alt="logo"></img>
+            </div>
+            <div class="input">
+                <div class="login">
+                    <form id="login">
+                        <div class="email-div">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="email" required></input>
+                        </div>
+                        <div class="pass-div">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" name="password" required></input>
+                        </div>
+                        <div class="log-div">
+                            <input type="submit" value="Login" id="log" onclick="validateLogin();return false"></input>
+                        </div>
+                        <p id="login-error" value=""></p>
+                    </form>
+                </div>
+                <div class="signup">
+                    <h2 id="signup-header">Sign up here</h2>
+                    <form id="signup-form" >
+                        <div class="email2-div">
+                            <label for="email2">Email</label>
+                            <input type="email" id="email2" name="email2" required></input>
+                        </div>
+                        <div class="pass2-div">
+                            <label for="password2">Password</label>
+                            <input type="password" id="password2" name="password2" required></input>
+                        </div>
+                        <div class="repass-div">
+                            <label for="repassword">Repeat password</label>
+                            <input type="password" id="repassword" name="repassword" required></input>
+                        </div>
+                        <div class="fname-div">
+                            <label for="fname">First name</label>
+                            <input type="text" id="fname" name="fname" required></input>
+                        </div>
+                        <div class="lname-div">
+                            <label for="lname">Family name</label>
+                            <input type="text" id="lname" name="lname" required></input>
+                        </div>
+                        <div class="gender-div">
+                            <label for="gender">Gender</label>
+                            <select id="gender" required>
+                                <option value="" disabled selected hidden>Choose gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="city-div">
+                            <label for="city">City</label>
+                            <input type="text" id="city" name="city" required></input>
+                        </div>
+                        <div class="country-div">
+                            <label for="country">Country</label>
+                            <input type="text" id="country" name="country" required></input>
+                        </div>
+                        <div class="sign-div">
+                            <input type="submit" value="SignUp" id="sign" onclick="return validateSignup()"></input>
+                        </div>
+                    </form>
+                    <p id="signup-error" value=""></p>
+                </div>
+            </div>
+        </div>
+    </script>
+    <script type="text/view" id="profileview">
+       <div class="profile-container">
+            <div>
+                <h1>Twidder Profile</h1>
+            </div>
+            <div class="tab-container">
+                <button class="tab-button active" onclick="openTab('home', event)">Home</button>
+                <button class="tab-button" onclick="openTab('browse', event)">Browse</button>
+                <button class="tab-button" onclick="openTab('account', event)">Account</button>
+            </div>
+            <div id="home" class="tab-content">
+                <div>
+                    <h2>Your Profile</h2>
+                    <small><strong>Email:</strong> <span id="user-email"></span></small>
+                    <small><strong>First Name:</strong> <span id="user-firstname"></span></small>
+                    <small><strong>Last Name:</strong> <span id="user-lastname"></span></small>
+                    <small><strong>Gender:</strong> <span id="user-gender"></span></small>
+                    <small><strong>City:</strong> <span id="user-city"></span></small>
+                    <small><strong>Country:</strong> <span id="user-country"></span></small>
+                </div>
+                
+                <h3>Post a Message</h3>
+                <textarea id="message-input" placeholder="Write a message..." rows="4"></textarea>
+                <button onclick="postMessage()">Post</button>
+                <p id="post-message" value=""></p>
+
+                <h3>Your Wall</h3>
+                <button onclick="reloadWall()">Reload Wall</button>
+                <div id="user-wall"></div>
+                
+            </div>
+            <div id="browse" class="tab-content" style="display: none;">
+                <h2>Browse Users</h2>
+                <p>Enter the email address of the user you'd like to browse:</p>
+                <div class="browse-form">
+                    <input type="email" id="browse-email" placeholder="Enter user email" required />
+                    <button onclick="browseUser()">Search</button>
+                    <p id="browse-error" style="color: red;"></p>
+                </div>
+
+                <div id="browse-user-home" style="display: none;">
+                    <h3>User's Profile</h3>
+                    <small><strong>Email:</strong> <span id="browse-user-email"></span></small>
+                    <small><strong>First Name:</strong> <span id="browse-user-firstname"></span></small>
+                    <small><strong>Last Name:</strong> <span id="browse-user-lastname"></span></small>
+                    <small><strong>Gender:</strong> <span id="browse-user-gender"></span></small>
+                    <small><strong>City:</strong> <span id="browse-user-city"></span></small>
+                    <small><strong>Country:</strong> <span id="browse-user-country"></span></small>
+
+                    <h3>Post a Message</h3>
+                    <textarea id="browse-message-input" placeholder="Write a message..." rows="4"></textarea>
+                    <button onclick="postToBrowseUser()">Post</button>
+                    <p id="browse-post-error" style="color: red;"></p>
+
+                    <h3>User's Wall</h3>
+                    <button onclick="reloadBrowseWall()">Reload Wall</button>
+                    <div id="browse-user-wall"></div>
+                </div>
+            </div>
+            <div id="account" class="tab-content" style="display: none;">
+                <h2>Change Password</h2>
+                <div class="password-change">
+                    <label for="current-password">Current Password:</label>
+                    <input type="password" id="current-password">
+
+                    <label for="new-password">New Password:</label>
+                    <input type="password" id="new-password">
+
+                    <label for="repeat-new-password">Repeat New Password:</label>
+                    <input type="password" id="repeat-new-password">
+
+                    <button onclick="changePassword()">Change Password</button>
+                    <p id="password-message" value=""></p>
+                </div>
+                <div class="signOut">
+                    <input type="submit" value="SignOut" onclick="return logOut()"></input>
+                </div>
+            </div>
+        </div>  
+    </script>
+</head>
+<body>
+</body>
+</html> 
