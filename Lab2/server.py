@@ -1,5 +1,4 @@
 # !source ../venv/bin/activate - to set python virtual environment
-# .\env_name\Scripts\activate - windows
 # !deactivate - to unset
 
 # to reset db, delete 'database.db' and then
@@ -166,6 +165,8 @@ def get_user_data_by_token():
             if user is None:
                 return jsonify(response(False, "User not found")), 200
             
+            del user['password']
+            
             return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
             return jsonify(''), 400
@@ -190,6 +191,8 @@ def get_user_data_by_email(email):
             user = database_helper.find_user(email)
             if user is None:
                 return jsonify(response(False, "User not found")), 200
+            
+            del user['password']
             
             return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
@@ -256,25 +259,27 @@ def post_message():
                 return jsonify(response(False, "Token missing")), 200
             
             message = data['message']
-            if message is None or len(message) == 0:
+            if message is None:
                 return jsonify(response(False, "Message missing")), 200
             
-            email = data['email']
-            if email is None:
+            if len(message) == 0:
+                return jsonify(response(False, "Message cannot have length 0")), 200
+            
+            receiver = data['email']
+            if receiver is None:
                 return jsonify(response(False, "Email missing")), 200
 
-            if not re.match(email_pattern, email):
+            if not re.match(email_pattern, receiver):
                 return jsonify(response(False, "Invalid email")), 200
             
-            user_email = database_helper.find_logged_in_user(token)
-            if user_email is None:
+            if database_helper.find_user(receiver) is None:
+                return jsonify(response(False, "Non-existent receiver"))
+            
+            sender = database_helper.find_logged_in_user(token)
+            if sender is None:
                 return jsonify(response(False, "Invalid token")), 200
             
-            user = database_helper.find_user(email)
-            if user is None:
-                return jsonify(response(False, "User not found")), 200
-            
-            return jsonify(response(database_helper.add_message(user_email, message), "Message posted")), 200
+            return jsonify(response(database_helper.add_message(sender, receiver, message), "Message posted")), 200
         else:
             return jsonify(''), 400
     except Exception as e:

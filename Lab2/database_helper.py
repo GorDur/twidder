@@ -1,16 +1,7 @@
 from flask import g
 import sqlite3
-import re
 
 DATABASE_URI = 'database.db'
-email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-
-def result(success: bool, message: str, data) -> dict:
-    return {
-        'success': success,
-        'message': message,
-        'data': data
-    }
 
 def get_db():
     db = getattr(g, 'db', None)
@@ -105,7 +96,7 @@ def update_password(email, newpassword):
 
 def get_user_messages(email):
     db = get_db()
-    cursor = db.execute('select message from messages where email = ?;', (email,))
+    cursor = db.execute('select message from messages where receiver = ?;', (email,))
     matches = cursor.fetchall()
     cursor.close()
 
@@ -115,10 +106,10 @@ def get_user_messages(email):
 
     return messages
 
-def add_message(email, message):
+def add_message(sender, receiver, message):
     try:
         db = get_db()
-        db.execute('insert into messages (email, message) values(?, ?);', (email, message))
+        db.execute('insert into messages (sender, receiver, message) values(?, ?, ?);', (sender, receiver, message))
         db.commit()
         return True
     except Exception as e:
