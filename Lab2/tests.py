@@ -159,7 +159,6 @@ class FlaskAppTests(unittest.TestCase):
                     print(f"test_03_sign_in missing password passed: âœ…")
             except requests.exceptions.HTTPError as e:
                 logging.warning(f"HTTPError occurred: {e}")
-                print(e)
                 print(f"test_03_sign_in crashed: âŒ")
             except requests.exceptions.RequestException as e:
                 self.fail(f"RequestException occurred: {e}")
@@ -224,7 +223,6 @@ class FlaskAppTests(unittest.TestCase):
                     print(f"test_04_change_password correct password passed: âœ…")
             except requests.exceptions.HTTPError as e:
                 logging.warning(f"HTTPError occurred: {e}")
-                print(f'e: {e}')
                 print(f"test_04_change_password crashed: âŒ")
             except requests.exceptions.RequestException as e:
                 self.fail(f"RequestException occurred: {e}")
@@ -427,11 +425,13 @@ class FlaskAppTests(unittest.TestCase):
                     print(f"test_07_post_message main user post on wall passed: âœ…")
             except requests.exceptions.HTTPError as e:
                 logging.warning(f"HTTPError occurred: {e}")
+                print(response.content)
                 print(f"test_07_post_message crashed: âŒ")
             except requests.exceptions.RequestException as e:
                 self.fail(f"RequestException occurred: {e}")
             except AssertionError as ae:
                 # Catching AssertionError and printing a custom failure message
+                print(ae)
                 print(f"test_07_post_message failed: âŒ {ae}")
 
     def test_08_get_user_messages_by_token(self):

@@ -10,7 +10,9 @@ create table loggedinusers(email varchar(64) primary key,
                            token text default (lower(hex(randomblob(16)))),
                            foreign key(email) references user(email));
         
-create table messages(email varchar(64),
+create table messages(sender varchar(64),
+                      receiver varchar(64),
                       id text default (lower(hex(randomblob(16)))) primary key,
                       message text varchar(128),
-                      foreign key(email) references user(email));
+                      foreign key(sender) references user(email),
+                      foreign key(receiver) references user(email));

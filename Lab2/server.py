@@ -265,22 +265,21 @@ def post_message():
             if len(message) == 0:
                 return jsonify(response(False, "Message cannot have length 0")), 200
             
-            email = data['email']
-            if email is None:
+            receiver = data['email']
+            if receiver is None:
                 return jsonify(response(False, "Email missing")), 200
 
-            if not re.match(email_pattern, email):
+            if not re.match(email_pattern, receiver):
                 return jsonify(response(False, "Invalid email")), 200
             
-            user_email = database_helper.find_logged_in_user(token)
-            if user_email is None:
+            if database_helper.find_user(receiver) is None:
+                return jsonify(response(False, "Non-existent receiver"))
+            
+            sender = database_helper.find_logged_in_user(token)
+            if sender is None:
                 return jsonify(response(False, "Invalid token")), 200
             
-            user = database_helper.find_user(email)
-            if user is None:
-                return jsonify(response(False, "User not found")), 200
-            
-            return jsonify(response(database_helper.add_message(user_email, message), "Message posted")), 200
+            return jsonify(response(database_helper.add_message(sender, receiver, message), "Message posted")), 200
         else:
             return jsonify(''), 400
     except Exception as e:
