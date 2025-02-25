@@ -1,3 +1,4 @@
+drop table if exists user;
 create table user(email varchar(64) primary key, 
                   password varchar(64), 
                   firstname varchar(64),
@@ -6,10 +7,12 @@ create table user(email varchar(64) primary key,
                   city varchar(64),
                   country varchar(64));
                 
+drop table if exists loggedinusers;
 create table loggedinusers(email varchar(64) primary key,
                            token text default (lower(hex(randomblob(16)))),
                            foreign key(email) references user(email));
         
+drop table if exists messages;
 create table messages(sender varchar(64),
                       receiver varchar(64),
                       id text default (lower(hex(randomblob(16)))) primary key,

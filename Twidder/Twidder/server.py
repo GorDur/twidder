@@ -1,16 +1,22 @@
-# !source ../venv/bin/activate - to set python virtual environment
-# !deactivate - to unset
+# .\virt_env\Scripts\activate - to set python virtual environment
+# deactivate - to unset
 
 # to reset db, delete 'database.db' and then
-# !sqlite3 database.db < schema.sql - to create new db
+# sqlite3 database.db < schema.sql
 
-from flask import Flask, request, jsonify, render_template
-from database_helper import DatabaseHelper as database_helper
+# pip install -e .
+# flask --app Twidder run
+
+from flask import request, jsonify
+from Twidder import app
+import Twidder.database_helper as database_helper
 import re
-import os
-app = Flask(__name__, template_folder="../templates", static_folder="../static")
 
 email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+
+@app.route('/')
+def serve_client():
+    return app.send_static_file('client.html')
 
 def response(success: bool, message: str, data = {}) -> dict:
     return {
@@ -63,38 +69,23 @@ def sign_up():
                 'country': data['country']
             }
 
-            if user['email'] is None:
-                return jsonify(response(False, "Missing email")), 200
-            
-            if user['password'] is None:
-                return jsonify(response(False, "Missing password")), 200
-            
-            if user['firstname'] is None:
-                return jsonify(response(False, "Missing firstname")), 200
-            
-            if user['familyname'] is None:
-                return jsonify(response(False, "Missing familyname")), 200
-            
-            if user['gender'] is None:
-                return jsonify(response(False, "Missing gender")), 200
-            
-            if user['city'] is None:
-                return jsonify(response(False, "Missing city")), 200
-            
-            if user['country'] is None:
-                return jsonify(response(False, "Missing country")), 200
+            for key, value in user.items():
+                if not value:
+                    return jsonify(response(False, f"Missing {key}")), 400
             
             if database_helper.find_user(user['email']) is not None:
-                return jsonify(response(False, "User already exists")), 200
+                return jsonify(response(False, "User already exists")), 409
             
             if not re.match(email_pattern, user['email']) or len(user['password']) < 8:
                 return jsonify(response(False, "Invalid email or password")), 200
             
-            return jsonify(response(database_helper.sign_up_user(user), "Successfully signed up")), 200
-        else:
-            return jsonify(''), 400
+            success = database_helper.sign_up_user(user)
+            if success:
+                return jsonify(response(True, "Successfully signed up")), 201
+            else:
+                return jsonify(response(False, "Error saving user to database")), 500
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, str(e))), 500
     
 @app.route('/sign_out', methods=['DELETE'], endpoint='sign_out')
 def sign_out():

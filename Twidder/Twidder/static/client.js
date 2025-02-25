@@ -12,8 +12,6 @@ displayView = function() {
             reloadWall();
         }
     }, 0);
-
-
 };
 
 function fetchData() {
@@ -30,82 +28,108 @@ window.onload = function() {
     displayView();
 };
 
-validateLogin = function() {
-    let password = document.getElementById("password");
+ async function validateLogin(email = null, password = null) {
     let errorMsg = document.getElementById("login-error");
     
     errorMsg.style.color = "red";
     errorMsg.textContent = "";
 
-    let response = serverstub.signIn(document.getElementById("email").value, password.value);
-    console.log(response);
-    if (response.success) {
-        localStorage.setItem("token", response.data)
-        localStorage.setItem("tokenToEmail", JSON.stringify({ [token]: dataObject.email}));
+    // If email and password are not provided, get them from input fields
+    if (!email || !password) {
+        email = document.getElementById("email").value;
+        password = document.getElementById("password").value;
+    }
+
+    let response = await fetch("/sign_in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: email, password: password })
+    });
+
+    let result = await response.json();
+
+    if (result.success) {
+        localStorage.setItem("token", result.data);
         displayView();
     } else {
-        console.log(response.message)
-        errorMsg.textContent = response.message;
+        errorMsg.textContent = result.message;
     }
 };
 
-validateSignup = function() {
-    let password2 = document.getElementById("password2");
-    let reppassword = document.getElementById("repassword");
+async function validateSignup(event) {
+    if (event) event.preventDefault();
+    
+    let password = document.getElementById("password2").value;
+    let repPassword = document.getElementById("repassword").value;
     let errorMsg = document.getElementById("signup-error");
 
-    let success = true;
     errorMsg.style.color = "red";
     errorMsg.textContent = "";
 
-    let dataObject = {
-        "email": document.getElementById("email2").value,
-        "password": password2.value,
-        "firstname": document.getElementById("fname").value,
-        "familyname": document.getElementById("lname").value,
-        "gender": document.getElementById("gender").value,
-        "city": document.getElementById("city").value,
-        "country": document.getElementById("country").value
+    let user = {
+        email: document.getElementById("email2").value.trim(),
+        password: password.trim(),
+        firstname: document.getElementById("fname").value.trim(),
+        familyname: document.getElementById("lname").value.trim(),
+        gender: document.getElementById("gender").value,
+        city: document.getElementById("city").value.trim(),
+        country: document.getElementById("country").value.trim()
     };
 
-    if (!dataObject.city.length > 0 || !dataObject.firstname.length > 0 || !dataObject.familyname.length > 0
-        || !dataObject.gender.length > 0 || !dataObject.city.length > 0 || !dataObject.country.length > 0) {
-            success = false;
-            errorMsg.textContent = ("All fields are required.");
+    // Check if any field is empty
+    if (
+        !user.email || !user.password || !user.firstname || !user.familyname ||
+        !user.gender || !user.city || !user.country
+    ) {
+        errorMsg.textContent = "All fields are required.";
+        return;
     }
 
-    if (password2.value.length < 8) {
-        errorMsg.textContent = ("Password must be at least 8 characters long.");
-        success = false;
+    // Validate password length and match
+    if (password.length < 8) {
+        errorMsg.textContent = "Password must be at least 8 characters long.";
+        return;
     }
-    
-    if (password2.value !== reppassword.value) {
-        errorMsg.textContent = ("Passwords do not match.");
-        success = false;
+    if (password !== repPassword) {
+        errorMsg.textContent = "Passwords do not match.";
+        return;
     }
 
-    if (success) {
-        let response = serverstub.signUp(dataObject);
-        console.log(response);
+    // Send request to Flask server
+    let response = await fetch("/sign_up", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(user)
+    });
 
-        if (response.success) {
-            let signin = serverstub.signIn(dataObject.email, dataObject.password)
-            if (signin.success) {
-                localStorage.setItem("token", signin.data)
-                displayView();
-            }
-        }
+    let result = await response.json();
+
+    if (result.success) {
+        await validateLogin(user.email, user.password);  // Auto-login after signup
+    } else if (response.status === 409){
+        errorMsg.textContent = "An account with this email already exists.";
+    } else {
+        errorMsg.textContent = result.message;
     }
 };
 
-logOut = function() {
-    let response = serverstub.signOut(localStorage.getItem("token"));
-    console.log(response);
-    if (response.success) {
+
+async function logOut() {
+    let token = localStorage.getItem("token");
+
+    let response = await fetch("/sign_out", {
+        method: "DELETE",
+        headers: { "Authorization": token }
+    });
+
+    let result = await response.json();
+
+    if (result.success) {
         localStorage.removeItem("token");
         displayView();
     }
-};
+}
+;
 
 openTab = function(tabName, event=null) {
     // Hide all tab content
@@ -134,7 +158,7 @@ openTab = function(tabName, event=null) {
     
 };
 
-changePassword = function() {
+async function changePassword() {
     let currentPassword = document.getElementById("current-password").value;
     let newPassword = document.getElementById("new-password").value;
     let repeatPassword = document.getElementById("repeat-new-password").value;
@@ -144,12 +168,10 @@ changePassword = function() {
     messageBox.textContent = "";
 
     let token = localStorage.getItem("token");
-    let userEmail = serverstub.getUserDataByToken(token).data.email;
-    let userPassword = JSON.parse(localStorage.getItem("users"))[userEmail].password;
 
     // Validate input
-    if (currentPassword !== userPassword) {
-        messageBox.textContent = "Incorrect current password.";
+    if (!currentPassword || !newPassword || !repeatPassword) {
+        messageBox.textContent = "All fields are required.";
         return;
     }
     if (newPassword.length < 8) {
@@ -165,21 +187,42 @@ changePassword = function() {
         return;
     }
 
-    
-    let response = serverstub.changePassword(token, currentPassword, newPassword);
+    try {
+        let response = await fetch("/change_password", {
+            method: "PUT",
+            headers: { 
+                "Content-Type": "application/json",
+                "Authorization": token 
+            },
+            body: JSON.stringify({ 
+                oldpassword: currentPassword, 
+                newpassword: newPassword 
+            })
+        });
 
-    messageBox.textContent = response.message;
+        let result = await response.json();
+        messageBox.textContent = result.message;
 
-    if (response.success) {
-        messageBox.style.color = "green";
+        if (result.success) {
+            messageBox.style.color = "green";
+        }
+    } catch (error) {
+        messageBox.textContent = "An error occurred while changing password.";
     }
 };
-loadUserInfo = function() {
-    let token = localStorage.getItem("token");
-    let response = serverstub.getUserDataByToken(token);
 
-    if (response.success) {
-        let user = response.data;
+async function loadUserInfo() {
+    let token = localStorage.getItem("token");
+
+    let response = await fetch("/get_user_data_by_token", {
+        method: "GET",
+        headers: { "Authorization": token }
+    });
+
+    let result = await response.json();
+
+    if (result.success) {
+        let user = result.data;
         document.getElementById("user-email").textContent = user.email;
         document.getElementById("user-firstname").textContent = user.firstname;
         document.getElementById("user-lastname").textContent = user.familyname;
@@ -187,10 +230,11 @@ loadUserInfo = function() {
         document.getElementById("user-city").textContent = user.city;
         document.getElementById("user-country").textContent = user.country;
     } else {
-        console.log("Error loading user info:", response.message);
+        console.log("Error loading user info:", result.message);
     }
 };
-postMessage = function() {
+
+async function postMessage() {
     let token = localStorage.getItem("token");
     let message = document.getElementById("message-input").value.trim();
     let postMessage = document.getElementById("post-message");
@@ -199,63 +243,70 @@ postMessage = function() {
     postMessage.textContent = "";
 
     if (message === "") {
-        postMessage.textContent = ("Message cannot be empty!");
+        postMessage.textContent = "Message cannot be empty!";
         return;
     }
 
-    let response = serverstub.postMessage(token, message, null);
+    let response = await fetch("/post_message", {
+        method: "POST",
+        headers: { 
+            "Content-Type": "application/json",
+            "Authorization": token
+        },
+        body: JSON.stringify({ message: message, email: null })
+    });
 
-    if (response.success) {
-        document.getElementById("message-input").value = ""; // Clear the input field
+    let result = await response.json();
+
+    if (result.success) {
+        document.getElementById("message-input").value = ""; // Clear input
         postMessage.style.color = "green";
-        postMessage.textContent = (response.message);
-        reloadWall(); // Refresh the wall
+        postMessage.textContent = result.message;
+        reloadWall(); // Refresh wall
     } else {
-        postMessage.textContent = (response.message);
+        postMessage.textContent = result.message;
     }
 };
-reloadWall = function() {
+
+async function reloadWall() {
     let token = localStorage.getItem("token");
-    let response = serverstub.getUserMessagesByToken(token);
+
+    let response = await fetch("/get_user_messages_by_token", {
+        method: "GET",
+        headers: { "Authorization": token }
+    });
+
+    let result = await response.json();
 
     let wallDiv = document.getElementById("user-wall");
+    wallDiv.innerHTML = "";  // Clear old messages
 
-    if (response.success) {
-        let messages = response.data;
-
-        if (messages.length === 0 && wallDiv.children.length === 0) {
-            // Show "No messages" only if the wall is empty
+    if (result.success) {
+        let messages = result.data;
+        if (messages.length === 0) {
             wallDiv.innerHTML = "<p>No messages yet.</p>";
             return;
         }
 
         messages.forEach(msg => {
-            // Check if the message is already displayed (to avoid duplicates)
-            let isMessageDisplayed = Array.from(wallDiv.children).some(
-                child => child.textContent.includes(msg.content)
-            );
-
-            if (!isMessageDisplayed) {
-                let messageElement = document.createElement("div");
-                messageElement.classList.add("wall-message");
-                messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
-                wallDiv.appendChild(messageElement);
-            }
+            let messageElement = document.createElement("div");
+            messageElement.classList.add("wall-message");
+            messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
+            wallDiv.appendChild(messageElement);
         });
     } else {
-        console.log("Error loading wall messages:", response.message);
-        if (wallDiv.children.length === 0) {
-            wallDiv.innerHTML = "<p>Error loading messages.</p>";
-        }
+        wallDiv.innerHTML = "<p>Error loading messages.</p>";
     }
 };
-browseUser = function() {
+
+async function browseUser() {
     let email = document.getElementById("browse-email").value.trim();
     let browseMessage = document.getElementById("browse-error");
     let userHomeDiv = document.getElementById("browse-user-home");
 
     userHomeDiv.style.display = "none"; // Hide the user's Home page
     browseMessage.style.color = "red";
+    browseMessage.textContent = "";
 
     if (email === "") {
         browseMessage.textContent = "Please enter a valid email address.";
@@ -264,26 +315,37 @@ browseUser = function() {
 
     let token = localStorage.getItem("token");
 
-    response = serverstub.getUserDataByEmail(token, email);
-    if (response.success){
-        browseMessage.style.color = "green";
-        browseMessage.textContent = response.message;
-        let browseUser = response.data;
-        document.getElementById("browse-user-email").textContent = browseUser.email;
-        document.getElementById("browse-user-firstname").textContent = browseUser.firstname;
-        document.getElementById("browse-user-lastname").textContent = browseUser.familyname;
-        document.getElementById("browse-user-gender").textContent = browseUser.gender;
-        document.getElementById("browse-user-city").textContent = browseUser.city;
-        document.getElementById("browse-user-country").textContent = browseUser.country;
+    try {
+        let response = await fetch(`/get_user_data_by_email/${email}`, {
+            method: "GET",
+            headers: { "Authorization": token }
+        });
 
-        userHomeDiv.style.display = "block"; // Show the user's Home page
-        reloadBrowseWall(email); // Load the user's wall
-    }
-    else {
-        browseMessage.textContent = response.message;
+        let result = await response.json();
+
+        if (result.success) {
+            browseMessage.style.color = "green";
+            browseMessage.textContent = result.message;
+            let browseUser = result.data;
+
+            document.getElementById("browse-user-email").textContent = browseUser.email;
+            document.getElementById("browse-user-firstname").textContent = browseUser.firstname;
+            document.getElementById("browse-user-lastname").textContent = browseUser.familyname;
+            document.getElementById("browse-user-gender").textContent = browseUser.gender;
+            document.getElementById("browse-user-city").textContent = browseUser.city;
+            document.getElementById("browse-user-country").textContent = browseUser.country;
+
+            userHomeDiv.style.display = "block"; // Show the user's Home page
+            reloadBrowseWall(email); // Load the user's wall
+        } else {
+            browseMessage.textContent = result.message;
+        }
+    } catch (error) {
+        browseMessage.textContent = "An error occurred while fetching user data.";
     }
 };
-postToBrowseUser = function() {
+
+async function postToBrowseUser() {
     let token = localStorage.getItem("token");
     let email = document.getElementById("browse-user-email").textContent;
     let message = document.getElementById("browse-message-input").value.trim();
@@ -293,56 +355,67 @@ postToBrowseUser = function() {
     postError.textContent = "";
 
     if (message === "") {
-        postError.textContent = ("Message cannot be empty!");
+        postError.textContent = "Message cannot be empty!";
         return;
     }
 
-    let response = serverstub.postMessage(token, message, email);
+    try {
+        let response = await fetch("/post_message", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": token
+            },
+            body: JSON.stringify({ message: message, email: email })
+        });
 
-    if (response.success) {
-        postError.style.color = "green";
-        postError.textContent = (response.message);
-        document.getElementById("browse-message-input").value = ""; // Clear the input field
-        reloadBrowseWall(email); // Reload the wall to show the new message
-    } else {
-        postError = (response.message); // Show error if the message could not be posted
+        let result = await response.json();
+
+        if (result.success) {
+            postError.style.color = "green";
+            postError.textContent = result.message;
+            document.getElementById("browse-message-input").value = ""; // Clear input field
+            reloadBrowseWall(email); // Reload the wall to show the new message
+        } else {
+            postError.textContent = result.message;
+        }
+    } catch (error) {
+        postError.textContent = "An error occurred while posting the message.";
     }
-
-
 };
-reloadBrowseWall = function() {
-    let token = localStorage.getItem("token");
-    let response = serverstub.getUserMessagesByEmail(token, document.getElementById("browse-user-email").textContent);
 
+async function reloadBrowseWall(email) {
+    let token = localStorage.getItem("token");
     let wallDiv = document.getElementById("browse-user-wall");
 
-    if (response.success) {
-        let messages = response.data;
+    try {
+        let response = await fetch(`/get_user_messages_by_email/${email}`, {
+            method: "GET",
+            headers: { "Authorization": token }
+        });
 
-        if (messages.length === 0 && wallDiv.children.length === 0) {
-            // Show "No messages" only if the wall is empty
-            wallDiv.innerHTML = "<p>No messages yet.</p>";
-            return;
-        }
+        let result = await response.json();
+        wallDiv.innerHTML = ""; // Clear previous messages
 
-        messages.forEach(msg => {
-            // Check if the message is already displayed (to avoid duplicates)
-            let isMessageDisplayed = Array.from(wallDiv.children).some(
-                child => child.textContent.includes(msg.content)
-            );
+        if (result.success) {
+            let messages = result.data;
 
-            if (!isMessageDisplayed) {
+            if (messages.length === 0) {
+                wallDiv.innerHTML = "<p>No messages yet.</p>";
+                return;
+            }
+
+            messages.forEach(msg => {
                 let messageElement = document.createElement("div");
                 messageElement.classList.add("browse-wall-message");
                 messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
                 wallDiv.appendChild(messageElement);
-            }
-        });
-    } else {
-        console.log("Error loading wall messages:", response.message);
-        if (wallDiv.children.length === 0) {
-            wallDiv.innerHTML = "<p>Error loading messages.</p>";
+            });
+        } else {
+            wallDiv.innerHTML = `<p>${result.message}</p>`;
         }
+    } catch (error) {
+        wallDiv.innerHTML = "<p>An error occurred while loading messages.</p>";
     }
 };
 

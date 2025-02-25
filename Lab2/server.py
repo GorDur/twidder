@@ -1,4 +1,4 @@
-# !source ../venv/bin/activate - to set python virtual environment
+# .\virt_env\Scripts\activate - to set python virtual environment
 # !deactivate - to unset
 
 # to reset db, delete 'database.db' and then
