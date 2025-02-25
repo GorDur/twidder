@@ -279,12 +279,3 @@ def post_message():
             return jsonify(''), 400
     except Exception as e:
         return jsonify(f'{e}'), 500
-    
-# !source ../venv/bin/activate - to set python virtual environment
-# !deactivate - to unset
-
-# to reset db, delete 'database.db' and then
-# !sqlite3 database.db < schema.sql - to create new db
-    
-if __name__ == '__main__':   
-    app.run(port=5001)
