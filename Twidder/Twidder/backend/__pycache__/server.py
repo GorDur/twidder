@@ -1,7 +1,9 @@
 from flask import request, jsonify
-from Twidder import app
-import Twidder.backend.database_helper as database_helper
+import database_helper
 import re
+
+from flask import Flask
+app = Flask(__name__, template_folder='../templates', static_folder='../static')
 
 email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 
@@ -278,3 +280,13 @@ def post_message():
             return jsonify(''), 400
     except Exception as e:
         return jsonify(f'{e}'), 500
+    
+# !source ../venv/bin/activate - to set python virtual environment
+# !deactivate - to unset
+
+# to reset db, delete 'database.db' and then
+# !sqlite3 database.db < schema.sql - to create new db
+    
+if __name__ == '__main__':   
+    app.debug = True
+    app.run(port=5001)

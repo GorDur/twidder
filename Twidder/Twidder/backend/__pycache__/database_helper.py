@@ -3,6 +3,7 @@ import sqlite3
 
 DATABASE_URI = 'database.db'
 
+
 def get_db():
     db = getattr(g, 'db', None)
     if db is None:
