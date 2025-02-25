@@ -1,7 +1,7 @@
 from flask import Flask
 import Twidder.database_helper as db
 
-app = Flask(__name__, template_folder='/templates', static_folder='/static')
+app = Flask(__name__, static_folder='static', static_url_path='', template_folder='templates')
 app.debug = True
 
 import Twidder.server

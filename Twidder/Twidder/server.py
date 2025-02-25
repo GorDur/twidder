@@ -3,7 +3,6 @@ from Twidder import app
 import Twidder.database_helper as database_helper
 import re
 
-
 email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 
 def response(success: bool, message: str, data = {}) -> dict:
@@ -12,6 +11,10 @@ def response(success: bool, message: str, data = {}) -> dict:
         'message': message,
         'data': data
     }
+
+@app.route('/')
+def serve_client():
+    return app.send_static_file('client.html')
 
 @app.route('/sign_in', methods=['POST'], endpoint='sign_in')
 def sign_in():
