@@ -1,13 +1,23 @@
 from flask import g
 import sqlite3
 
-DATABASE_URI = 'database.db'
+DATABASE_FILE = 'database.db'
+SCHEMA_FILE = 'schema.sql'
 
+def init_db():
+    db = get_db()
+    cursor = db.cursor()
+
+    with open(SCHEMA_FILE, 'r') as f:
+        cursor.executescript(f.read())
+    
+    db.commit()
+    db.close()
 
 def get_db():
     db = getattr(g, 'db', None)
     if db is None:
-        db = g.db = sqlite3.connect(DATABASE_URI)
+        db = g.db = sqlite3.connect(DATABASE_FILE)
     return db
 
 def find_user(email):
