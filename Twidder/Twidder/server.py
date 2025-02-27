@@ -205,13 +205,17 @@ def get_user_messages_by_token():
             if user_email is None:
                 return jsonify(response(False, "Invalid token")), 200
             
+            print("Fetching messages for:", user_email)  # Debug print
             messages = database_helper.get_user_messages(user_email)
+            print("Retrieved messages:", messages)  # Debug print
 
             return jsonify(response(True, "User messages retrieved", messages)), 200
         else:
             return jsonify(''), 400
     except Exception as e:
+        print("Error in get_user_messages_by_token:", e)
         return jsonify(f'{e}'), 500
+
     
 @app.route('/get_user_messages_by_email/<email>', methods=['GET'], endpoint='get_user_messages_by_email')
 def get_user_messages_by_email(email):

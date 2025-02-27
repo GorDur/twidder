@@ -28,7 +28,16 @@ window.onload = function() {
     displayView();
 };
 
- async function validateLogin(email = null, password = null) {
+ async function validateLogin(eventOrEmail, password = null) {
+    let email;
+    if (eventOrEmail && typeof eventOrEmail.preventDefault === "function") {
+        eventOrEmail.preventDefault();
+        email = document.getElementById("email").value;
+        password = document.getElementById("password").value;
+    } else {
+        email = eventOrEmail;
+    }
+
     let errorMsg = document.getElementById("login-error");
     
     errorMsg.style.color = "red";
@@ -253,7 +262,10 @@ async function postMessage() {
             "Content-Type": "application/json",
             "Authorization": token
         },
-        body: JSON.stringify({ message: message, email: null })
+        body: JSON.stringify({ 
+            message: message, 
+            email: document.getElementById("user-email").textContent 
+        })        
     });
 
     let result = await response.json();

@@ -10,7 +10,7 @@
                 <img src="wimage.png" id="logo" alt="logo"></img>
             </div>
             <div class="input">
-                <div class="login">
+                <div class="login" onsubmit="return validateLogin(event)">
                     <form id="login">
                         <div class="email-div">
                             <label for="email">Email</label>
@@ -21,7 +21,7 @@
                             <input type="password" id="password" name="password" required></input>
                         </div>
                         <div class="log-div">
-                            <input type="submit" value="Login" id="log" onclick="validateLogin();return false"></input>
+                            <input type="submit" value="Login" id="log"></input>
                         </div>
                         <p id="login-error" value=""></p>
                     </form>

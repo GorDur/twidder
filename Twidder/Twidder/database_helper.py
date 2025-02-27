@@ -112,17 +112,23 @@ def get_user_messages(email):
     cursor.close()
 
     messages = []
-    for index in range(len(matches)):
-        messages.append(matches[index][0])
+    for row in matches:
+       print("Row length:", len(row), row)
+       messages.append({
+            'writer': email,
+            'content': row[0]
+        })
 
     return messages
 
 def add_message(sender, receiver, message):
     try:
         db = get_db()
-        db.execute('insert into messages (sender, receiver, message) values(?, ?, ?);', (sender, receiver, message))
+        print(f"Inserting message: sender={sender}, receiver={receiver}, message={message}")
+        db.execute('INSERT INTO messages (sender, receiver, message) VALUES(?, ?, ?);', (sender, receiver, message))
         db.commit()
         return True
     except Exception as e:
-        print(e)
+        print("Error in add_message:", e)
         raise e
+
