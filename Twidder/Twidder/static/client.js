@@ -410,26 +410,42 @@ browseUser = function() {
 
     let token = localStorage.getItem("token");
 
-    // Change to XMLHttpRequest object
-    let response = serverstub.getUserDataByEmail(token, email);
-    if (response.success){
-        browseMessage.style.color = "green";
-        browseMessage.textContent = response.message;
-        let browseUser = response.data;
-        document.getElementById("browse-user-email").textContent = browseUser.email;
-        document.getElementById("browse-user-firstname").textContent = browseUser.firstname;
-        document.getElementById("browse-user-lastname").textContent = browseUser.familyname;
-        document.getElementById("browse-user-gender").textContent = browseUser.gender;
-        document.getElementById("browse-user-city").textContent = browseUser.city;
-        document.getElementById("browse-user-country").textContent = browseUser.country;
+    let xhr = createRequest('GET', BASE_URL + 'get_user_data_by_email/' + email, token);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        browseMessage.style.color = "green";
+                        browseMessage.textContent = response.message;
+                        let browseUser = response.data;
+                        document.getElementById("browse-user-email").textContent = browseUser.email;
+                        document.getElementById("browse-user-firstname").textContent = browseUser.firstname;
+                        document.getElementById("browse-user-lastname").textContent = browseUser.familyname;
+                        document.getElementById("browse-user-gender").textContent = browseUser.gender;
+                        document.getElementById("browse-user-city").textContent = browseUser.city;
+                        document.getElementById("browse-user-country").textContent = browseUser.country;
 
-        userHomeDiv.style.display = "block"; // Show the user's Home page
-        reloadBrowseWall(email); // Load the user's wall
+                        userHomeDiv.style.display = "block"; // Show the user's Home page
+                        reloadBrowseWall(email); // Load the user's wall
+                    } else {
+                        browseMessage.style.color = "red";
+                        browseMessage.textContent = response.message;
+                    }
+                } catch (e) {
+                    console.log(e);
+                }
+            } else {
+                try {
+                    console.log(JSON.parse(xhr.responseText));
+                } catch (e) {
+                    console.log(e);
+                }
+            }
+        }
     }
-    else {
-        browseMessage.textContent = response.message;
-    }
-
+    xhr.send();
 };
 
 postToBrowseUser = function() {
@@ -446,56 +462,101 @@ postToBrowseUser = function() {
         return;
     }
 
-    // Change to XMLHttpRequest object
-    let response = serverstub.postMessage(token, message, email);
-
-    if (response.success) {
-        postError.style.color = "green";
-        postError.textContent = (response.message);
-        document.getElementById("browse-message-input").value = ""; // Clear the input field
-        reloadBrowseWall(email); // Reload the wall to show the new message
-    } else {
-        postError = (response.message); // Show error if the message could not be posted
+    data = {
+        'message': message,
+        'email': email
     }
+
+    let xhr = createRequest('POST', BASE_URL + 'post_message', token);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        postError.style.color = "green";
+                        postError.textContent = response.message;
+                        document.getElementById("browse-message-input").value = ""; // Clear the input field
+                        reloadBrowseWall(email); // Reload the wall to show the new message
+                    } else {
+                        postError.style.color = "red";
+                        postError = response.message; // Show error if the message could not be posted
+                    }
+                } catch (e) {
+                    console.log(e);
+                }
+            } else {
+                try {
+                    console.log(JSON.parse(xhr.responseText));
+                } catch (e) {
+                    console.log(e);
+                }
+            }
+        }
+    }
+    xhr.send(JSON.stringify(data));
 };
 
 reloadBrowseWall = function() {
     let token = localStorage.getItem("token");
-    // Change to XMLHttpRequest object
-    let response = serverstub.getUserMessagesByEmail(token, document.getElementById("browse-user-email").textContent);
-
     let wallDiv = document.getElementById("browse-user-wall");
+    let email = document.getElementById("browse-user-email").textContent;
 
-    if (response.success) {
-        let messages = response.data;
+    let xhr = createRequest('GET', BASE_URL + 'get_user_messages_by_email' + email, token);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    //console.log(response);
+                    if (response.success) {
+                        let reponseData = response.data;
+                        let senders = Object.keys(reponseData);
+                        if (senders.length === 0 && wallDiv.children.length === 0) {
+                            // Show "No messages" only if the wall is empty
+                            wallDiv.innerHTML = "<p>No messages yet.</p>";
+                            return;
+                        } 
+                        if (wallDiv.children.length > 0) {
+                            wallDiv.innerHTML = "";
+                        }
 
-        if (messages.length === 0 && wallDiv.children.length === 0) {
-            // Show "No messages" only if the wall is empty
-            wallDiv.innerHTML = "<p>No messages yet.</p>";
-            return;
-        }
+                        let displayedMessageIds = new Set();
+                        wallDiv.innerHTML = "";  // Clear the wall before adding messages
 
-        messages.forEach(msg => {
-            // Check if the message is already displayed (to avoid duplicates)
-            let isMessageDisplayed = Array.from(wallDiv.children).some(
-                child => child.textContent.includes(msg.content)
-            );
-
-            if (!isMessageDisplayed) {
-                let messageElement = document.createElement("div");
-                messageElement.classList.add("browse-wall-message");
-                messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
-                wallDiv.appendChild(messageElement);
+                        senders.forEach(sender => {
+                            let messages = reponseData[sender];
+                            messages.forEach(msgObj => {
+                                if (!displayedMessageIds.has(msgObj.id)) {
+                                    displayedMessageIds.add(msgObj.id);
+                        
+                                    let messageElement = document.createElement("div");
+                                    messageElement.classList.add("wall-message");
+                                    messageElement.innerHTML = `<strong>${sender}:</strong> ${msgObj.msg}`;
+                                    wallDiv.appendChild(messageElement);
+                                }
+                            });
+                        });
+                    } else {
+                        console.log("Error loading wall messages:", response.message);
+                        if (wallDiv.children.length === 0) {
+                            wallDiv.innerHTML = "<p>Error loading messages.</p>";
+                        }
+                    }
+                } catch (e) {
+                    console.log(e);
+                }
+            } else {
+                try {
+                    console.log(JSON.parse(xhr.responseText));
+                } catch (e) {
+                    console.log(e);
+                }
             }
-        });
-    } else {
-        console.log("Error loading wall messages:", response.message);
-        if (wallDiv.children.length === 0) {
-            wallDiv.innerHTML = "<p>Error loading messages.</p>";
         }
     }
-
-}
+    xhr.send();
+};
 
 createRequest = function(method, endpoint, token) {
     let xhr = new XMLHttpRequest();
@@ -503,5 +564,5 @@ createRequest = function(method, endpoint, token) {
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.setRequestHeader('Authorization', token);
     return xhr;
-}
+};
 

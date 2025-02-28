@@ -231,7 +231,7 @@ def get_user_messages_by_email(email):
 
             messages = database_helper.get_user_messages(user['email'])
 
-            return jsonify(response(True, "User messages retrieved", messages))
+            return jsonify(response(True, "User messages retrieved", messages)), 200
         else:
             return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
