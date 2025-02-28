@@ -502,7 +502,7 @@ reloadBrowseWall = function() {
     let wallDiv = document.getElementById("browse-user-wall");
     let email = document.getElementById("browse-user-email").textContent;
 
-    let xhr = createRequest('GET', BASE_URL + 'get_user_messages_by_email' + email, token);
+    let xhr = createRequest('GET', BASE_URL + 'get_user_messages_by_email/' + email, token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             if (xhr.status === 200) {
