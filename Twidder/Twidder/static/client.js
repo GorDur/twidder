@@ -1,7 +1,11 @@
+const BASE_URL = "http://127.0.0.1:5000/";
+
 displayView = function() {
     if (localStorage.getItem("token") === null) {
         document.body.innerHTML = document.getElementById("welcomeview").innerHTML;
     } else {
+        // check if current token is connected to a logged in user
+        
         document.body.innerHTML = document.getElementById("profileview").innerHTML;
     }
 
@@ -18,26 +22,57 @@ window.onload = function() {
     displayView();
 };
 
-validateLogin = function() {
-    let password = document.getElementById("password");
+validateLogin = function(email=null, password=null) {
+    event.preventDefault()
+
+    let doc_password = document.getElementById("password");
     let errorMsg = document.getElementById("login-error");
+
+    let request = {
+        "username": email == null ? document.getElementById("email").value : email,
+        "password": password == null ? doc_password.value : password
+    }
     
     errorMsg.style.color = "red";
     errorMsg.textContent = "";
 
-    let response = serverstub.signIn(document.getElementById("email").value, password.value);
-    console.log(response);
-    if (response.success) {
-        localStorage.setItem("token", response.data)
-        localStorage.setItem("tokenToEmail", JSON.stringify({ [token]: dataObject.email}));
-        displayView();
-    } else {
-        console.log(response.message)
-        errorMsg.textContent = response.message;
+    let xhr = createRequest('POST', BASE_URL + 'sign_in', null);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        let token = response.data;
+                        localStorage.setItem("token", token);
+                        localStorage.setItem("tokenToEmail", JSON.stringify({ [token]: request.username }));
+                        displayView();
+                    } else {
+                        console.log(response);
+                        errorMsg.textContent = response.message;
+                    }
+                } catch (e) {
+                    console.error("Invalid JSON response:", xhr.responseText);
+                    errorMsg.textContent = "An error occurred. Please try again.";
+                }
+            } else {
+                try {
+                    console.log(JSON.parse(xhr.responseText));
+                    errorMsg.textContent = JSON.parse(xhr.responseText).message;
+                } catch (e) {
+                    console.log(e);
+                }
+                
+            }
+        }
     }
+    xhr.send(JSON.stringify(request));
+    return false;
 };
 
 validateSignup = function() {
+    event.preventDefault();
+
     let password2 = document.getElementById("password2");
     let reppassword = document.getElementById("repassword");
     let errorMsg = document.getElementById("signup-error");
@@ -73,26 +108,68 @@ validateSignup = function() {
     }
 
     if (success) {
-        let response = serverstub.signUp(dataObject);
-        console.log(response);
-
-        if (response.success) {
-            let signin = serverstub.signIn(dataObject.email, dataObject.password)
-            if (signin.success) {
-                localStorage.setItem("token", signin.data)
-                displayView();
+        let xhr = createRequest('POST', BASE_URL + 'sign_up', null);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 201) {
+                    try {
+                        let response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            /* errorMsg.style.color = "green";
+                            errorMsg.textContent = response.message; */
+                            validateLogin(dataObject.email, dataObject.password);
+                        } else {
+                            console.log(response);
+                            errorMsg.textContent = response.message;
+                        }
+                    } catch (e) {
+                        console.log(e);
+                    }
+                } else {
+                    try {
+                        console.log(JSON.parse(xhr.responseText))
+                        errorMsg.style.color = "red";
+                        errorMsg.textContent = JSON.parse(xhr.responseText).message;
+                    } catch (e) {
+                        console.log(e);
+                    }
+                }
             }
         }
+        xhr.send(JSON.stringify(dataObject));
+        return false;
     }
 };
 
 logOut = function() {
-    let response = serverstub.signOut(localStorage.getItem("token"));
-    console.log(response);
-    if (response.success) {
-        localStorage.removeItem("token");
-        displayView();
+
+    let token = localStorage.getItem('token');
+    let xhr = createRequest('DELETE', BASE_URL + 'sign_out', token);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('tokenToEmail');
+                        displayView();
+                    } else {
+                        console.log(response);
+                    }
+                } catch (e) {
+                    console.log(e);
+                }
+            } else {
+                try {
+                    console.log(JSON.parse(xhr.responseText))
+                } catch (e) {
+                    console.log(e)
+                }
+            }
+        }
     }
+    xhr.send()
 };
 
 openTab = function(tabName, event=null) {
@@ -119,7 +196,6 @@ openTab = function(tabName, event=null) {
             homeTabButton.classList.add("active");
         }
     }
-    
 };
 
 changePassword = function() {
@@ -131,15 +207,7 @@ changePassword = function() {
     messageBox.style.color = "red";
     messageBox.textContent = "";
 
-    let token = localStorage.getItem("token");
-    let userEmail = serverstub.getUserDataByToken(token).data.email;
-    let userPassword = JSON.parse(localStorage.getItem("users"))[userEmail].password;
-
     // Validate input
-    if (currentPassword !== userPassword) {
-        messageBox.textContent = "Incorrect current password.";
-        return;
-    }
     if (newPassword.length < 8) {
         messageBox.textContent = "New password must be at least 8 characters long.";
         return;
@@ -153,35 +221,74 @@ changePassword = function() {
         return;
     }
 
-    
-    let response = serverstub.changePassword(token, currentPassword, newPassword);
-
-    messageBox.textContent = response.message;
-
-    if (response.success) {
-        messageBox.style.color = "green";
+    let token = localStorage.getItem("token");
+    let data = {
+        'oldpassword': currentPassword,
+        'newpassword': newPassword
     }
+
+    let xhr = createRequest('PUT', BASE_URL + 'change_password', token);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        messageBox.style.color = "green";
+                    } else {
+                        messageBox.style.color = "red";
+                    }
+                    messageBox.textContent = response.message;
+                } catch (e) {
+                    messageBox.style.color = "red";
+                    messageBox.textContent = "Unable to change password. Try again later.";
+                    console.log(e);
+                }
+            }
+        }
+    }
+    xhr.send(JSON.stringify(data));
 };
+
 loadUserInfo = function() {
     let token = localStorage.getItem("token");
-    let response = serverstub.getUserDataByToken(token);
-
-    if (response.success) {
-        let user = response.data;
-        document.getElementById("user-email").textContent = user.email;
-        document.getElementById("user-firstname").textContent = user.firstname;
-        document.getElementById("user-lastname").textContent = user.familyname;
-        document.getElementById("user-gender").textContent = user.gender;
-        document.getElementById("user-city").textContent = user.city;
-        document.getElementById("user-country").textContent = user.country;
-    } else {
-        console.log("Error loading user info:", response.message);
+    let xhr = createRequest('GET', BASE_URL + 'get_user_data_by_token', token);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        let user = response.data;
+                        document.getElementById("user-email").textContent = user.email;
+                        document.getElementById("user-firstname").textContent = user.firstname;
+                        document.getElementById("user-lastname").textContent = user.familyname;
+                        document.getElementById("user-gender").textContent = user.gender;
+                        document.getElementById("user-city").textContent = user.city;
+                        document.getElementById("user-country").textContent = user.country;
+                    } else {
+                        console.log("Error loading user info:", response.message);
+                    }
+                } catch (e) {
+                    console.log(e);
+                }
+            } else {
+                try {
+                    console.log(JSON.parse(xhr.responseText));
+                } catch (e) {
+                    console.log(e);
+                }
+            }
+        }
     }
+    xhr.send();
 };
+
 postMessage = function() {
     let token = localStorage.getItem("token");
     let message = document.getElementById("message-input").value.trim();
     let postMessage = document.getElementById("post-message");
+    let receiver = document.getElementById("user-email").textContent;
 
     postMessage.style.color = "red";
     postMessage.textContent = "";
@@ -191,52 +298,103 @@ postMessage = function() {
         return;
     }
 
-    let response = serverstub.postMessage(token, message, null);
-
-    if (response.success) {
-        document.getElementById("message-input").value = ""; // Clear the input field
-        postMessage.style.color = "green";
-        postMessage.textContent = (response.message);
-        reloadWall(); // Refresh the wall
-    } else {
-        postMessage.textContent = (response.message);
+    let data = {
+        "message": message,
+        "email": receiver
     }
+    
+    // Change to XMLHttpRequest object
+    let xhr = createRequest('POST', BASE_URL + 'post_message', token);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        document.getElementById("message-input").value = ""; // Clear the input field
+                        postMessage.style.color = "green";
+                        postMessage.textContent = response.message;
+                        reloadWall(); // Refresh the wall
+                    } else {
+                        postMessage.style.color = "red";
+                        postMessage.textContent = response.message;
+                    }
+                } catch (e) {
+                    console.log(e);
+                }
+            } else {
+                try {
+                    console.log(JSON.parse(xhr.responseText));
+                } catch (e) {
+                    console.log(e);
+                }
+            }
+        }
+    }
+    xhr.send(JSON.stringify(data));
 };
+
 reloadWall = function() {
     let token = localStorage.getItem("token");
-    let response = serverstub.getUserMessagesByToken(token);
-
     let wallDiv = document.getElementById("user-wall");
 
-    if (response.success) {
-        let messages = response.data;
+    // Change to XMLHttpRequest object
+    let xhr = createRequest('GET', BASE_URL + 'get_user_messages_by_token', token);
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    //console.log(response);
+                    if (response.success) {
+                        let reponseData = response.data;
+                        let senders = Object.keys(reponseData);
+                        if (senders.length === 0 && wallDiv.children.length === 0) {
+                            // Show "No messages" only if the wall is empty
+                            wallDiv.innerHTML = "<p>No messages yet.</p>";
+                            return;
+                        } 
+                        if (wallDiv.children.length > 0) {
+                            wallDiv.innerHTML = "";
+                        }
 
-        if (messages.length === 0 && wallDiv.children.length === 0) {
-            // Show "No messages" only if the wall is empty
-            wallDiv.innerHTML = "<p>No messages yet.</p>";
-            return;
-        }
+                        let displayedMessageIds = new Set();
+                        wallDiv.innerHTML = "";  // Clear the wall before adding messages
 
-        messages.forEach(msg => {
-            // Check if the message is already displayed (to avoid duplicates)
-            let isMessageDisplayed = Array.from(wallDiv.children).some(
-                child => child.textContent.includes(msg.content)
-            );
-
-            if (!isMessageDisplayed) {
-                let messageElement = document.createElement("div");
-                messageElement.classList.add("wall-message");
-                messageElement.innerHTML = `<strong>${msg.writer}:</strong> ${msg.content}`;
-                wallDiv.appendChild(messageElement);
+                        senders.forEach(sender => {
+                            let messages = reponseData[sender];
+                            messages.forEach(msgObj => {
+                                if (!displayedMessageIds.has(msgObj.id)) {
+                                    displayedMessageIds.add(msgObj.id);
+                        
+                                    let messageElement = document.createElement("div");
+                                    messageElement.classList.add("wall-message");
+                                    messageElement.innerHTML = `<strong>${sender}:</strong> ${msgObj.msg}`;
+                                    wallDiv.appendChild(messageElement);
+                                }
+                            });
+                        });
+                    } else {
+                        console.log("Error loading wall messages:", response.message);
+                        if (wallDiv.children.length === 0) {
+                            wallDiv.innerHTML = "<p>Error loading messages.</p>";
+                        }
+                    }
+                } catch (e) {
+                    console.log(e);
+                }
+            } else {
+                try {
+                    console.log(JSON.parse(xhr.responseText));
+                } catch (e) {
+                    console.log(e);
+                }
             }
-        });
-    } else {
-        console.log("Error loading wall messages:", response.message);
-        if (wallDiv.children.length === 0) {
-            wallDiv.innerHTML = "<p>Error loading messages.</p>";
         }
     }
-}
+    xhr.send();
+};
+
 browseUser = function() {
     let email = document.getElementById("browse-email").value.trim();
     let browseMessage = document.getElementById("browse-error");
@@ -252,7 +410,8 @@ browseUser = function() {
 
     let token = localStorage.getItem("token");
 
-    response = serverstub.getUserDataByEmail(token, email);
+    // Change to XMLHttpRequest object
+    let response = serverstub.getUserDataByEmail(token, email);
     if (response.success){
         browseMessage.style.color = "green";
         browseMessage.textContent = response.message;
@@ -271,7 +430,8 @@ browseUser = function() {
         browseMessage.textContent = response.message;
     }
 
-}
+};
+
 postToBrowseUser = function() {
     let token = localStorage.getItem("token");
     let email = document.getElementById("browse-user-email").textContent;
@@ -286,6 +446,7 @@ postToBrowseUser = function() {
         return;
     }
 
+    // Change to XMLHttpRequest object
     let response = serverstub.postMessage(token, message, email);
 
     if (response.success) {
@@ -300,6 +461,7 @@ postToBrowseUser = function() {
 
 reloadBrowseWall = function() {
     let token = localStorage.getItem("token");
+    // Change to XMLHttpRequest object
     let response = serverstub.getUserMessagesByEmail(token, document.getElementById("browse-user-email").textContent);
 
     let wallDiv = document.getElementById("browse-user-wall");
@@ -335,5 +497,11 @@ reloadBrowseWall = function() {
 
 }
 
-
+createRequest = function(method, endpoint, token) {
+    let xhr = new XMLHttpRequest();
+    xhr.open(method, endpoint, true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('Authorization', token);
+    return xhr;
+}
 

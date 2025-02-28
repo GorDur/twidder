@@ -107,13 +107,20 @@ def update_password(email, newpassword):
 
 def get_user_messages(email):
     db = get_db()
-    cursor = db.execute('select message from messages where receiver = ?;', (email,))
+    cursor = db.execute('select message, sender, id from messages where receiver = ?;', (email,))
     matches = cursor.fetchall()
     cursor.close()
 
-    messages = []
+    messages = {}
     for index in range(len(matches)):
-        messages.append(matches[index][0])
+        message = matches[index][0]
+        sender = matches[index][1]
+        id = matches[index][2]
+        if sender in messages.keys():
+            messages[sender].append({"id": id, "msg": message})
+        else:
+            d = {"id": id, "msg": message}
+            messages[sender] = [d]
 
     return messages
 

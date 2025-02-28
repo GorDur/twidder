@@ -1,3 +1,9 @@
+# to reset db, delete 'database.db' and then
+# sqlite3 database.db < schema.sql
+
+# pip install -e .
+# flask --app Twidder run
+
 from flask import request, jsonify
 from Twidder import app
 import Twidder.database_helper as database_helper
@@ -5,16 +11,16 @@ import re
 
 email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 
+@app.route('/')
+def serve_client():
+    return app.send_static_file('client.html')
+
 def response(success: bool, message: str, data = {}) -> dict:
     return {
         'success': success,
         'message': message,
         'data': data
     }
-
-@app.route('/')
-def serve_client():
-    return app.send_static_file('client.html')
 
 @app.route('/sign_in', methods=['POST'], endpoint='sign_in')
 def sign_in():
@@ -41,9 +47,9 @@ def sign_in():
             
             return jsonify(response(True, "Successfully logged in", token)), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}, {password}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/sign_up', methods=['POST'], endpoint='sign_up')
 def sign_up():
@@ -60,38 +66,23 @@ def sign_up():
                 'country': data['country']
             }
 
-            if user['email'] is None:
-                return jsonify(response(False, "Missing email")), 200
-            
-            if user['password'] is None:
-                return jsonify(response(False, "Missing password")), 200
-            
-            if user['firstname'] is None:
-                return jsonify(response(False, "Missing firstname")), 200
-            
-            if user['familyname'] is None:
-                return jsonify(response(False, "Missing familyname")), 200
-            
-            if user['gender'] is None:
-                return jsonify(response(False, "Missing gender")), 200
-            
-            if user['city'] is None:
-                return jsonify(response(False, "Missing city")), 200
-            
-            if user['country'] is None:
-                return jsonify(response(False, "Missing country")), 200
+            for key, value in user.items():
+                if not value:
+                    return jsonify(response(False, f"Missing {key}")), 400
             
             if database_helper.find_user(user['email']) is not None:
-                return jsonify(response(False, "User already exists")), 200
+                return jsonify(response(False, "User already exists")), 409
             
             if not re.match(email_pattern, user['email']) or len(user['password']) < 8:
                 return jsonify(response(False, "Invalid email or password")), 200
             
-            return jsonify(response(database_helper.sign_up_user(user), "Successfully signed up")), 200
-        else:
-            return jsonify(''), 400
+            success = database_helper.sign_up_user(user)
+            if success:
+                return jsonify(response(True, "Successfully signed up")), 201
+            else:
+                return jsonify(response(False, "Error saving user to database")), 500
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/sign_out', methods=['DELETE'], endpoint='sign_out')
 def sign_out():
@@ -108,9 +99,9 @@ def sign_out():
             
             return jsonify(response(database_helper.log_out_user(user_email), "Succesfully signed out")), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
 
 @app.route('/change_password', methods=['PUT'], endpoint='change_password')
 def change_password():
@@ -142,9 +133,9 @@ def change_password():
             return jsonify(response(database_helper.update_password(user_email, newpassword), \
                                      "Successfully changed password")), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/get_user_data_by_token', methods=['GET'], endpoint='get_user_data_by_token')
 def get_user_data_by_token():
@@ -167,9 +158,9 @@ def get_user_data_by_token():
             
             return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/get_user_data_by_email/<email>', methods=['GET'], endpoint='get_user_data_by_email')
 def get_user_data_by_email(email):
@@ -194,9 +185,9 @@ def get_user_data_by_email(email):
             
             return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/get_user_messages_by_token', methods=['GET'], endpoint='get_user_messages_by_token')
 def get_user_messages_by_token():
@@ -215,9 +206,9 @@ def get_user_messages_by_token():
 
             return jsonify(response(True, "User messages retrieved", messages)), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/get_user_messages_by_email/<email>', methods=['GET'], endpoint='get_user_messages_by_email')
 def get_user_messages_by_email(email):
@@ -242,9 +233,9 @@ def get_user_messages_by_email(email):
 
             return jsonify(response(True, "User messages retrieved", messages))
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/post_message', methods=['POST'], endpoint='post_message')
 def post_message():
@@ -279,6 +270,10 @@ def post_message():
             
             return jsonify(response(database_helper.add_message(sender, receiver, message), "Message posted")), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
+
+if __name__ == '__main__':
+    app.debug = True
+    app.run(port=5001)
