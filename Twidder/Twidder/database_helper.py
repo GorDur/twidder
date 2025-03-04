@@ -17,7 +17,7 @@ def init_db():
 def get_db():
     db = getattr(g, 'db', None)
     if db is None:
-        db = g.db = sqlite3.connect(DATABASE_FILE)
+        db = g.db = sqlite3.connect(DATABASE_FILE, timeout=10.0)
     return db
 
 def find_user(email):

@@ -1,4 +1,6 @@
 const BASE_URL = "http://127.0.0.1:5000/";
+let socket = null;
+let token = null;
 
 displayView = function() {
     if (localStorage.getItem("token") === null) {
@@ -16,6 +18,33 @@ displayView = function() {
             reloadWall();
         }
     }, 0);
+};
+
+function establishWebSocket() {
+    if (socket) {
+        socket.close();
+    }
+
+    token = localStorage.getItem("token");
+    if (!token) return;
+
+    socket = new WebSocket(`ws://127.0.0.1:5000/ws`);
+    socket.send(JSON.stringify({"token": token}));
+    console.log(token);
+    console.log(socket);
+
+    socket.onmessage = function(event) {
+        if (event.data === "logout") {
+            alert("You have been logged out from another session!");
+            socket.close();
+            localStorage.removeItem("token");
+            displayView();
+        }
+    };
+
+    socket.onclose = function() {
+        console.log("WebSocket closed.");
+    };
 };
 
 window.onload = function() {
@@ -47,6 +76,7 @@ validateLogin = function(email=null, password=null) {
                         localStorage.setItem("token", token);
                         localStorage.setItem("tokenToEmail", JSON.stringify({ [token]: request.username }));
                         displayView();
+                        establishWebSocket();
                     } else {
                         console.log(response);
                         errorMsg.textContent = response.message;
@@ -153,6 +183,12 @@ logOut = function() {
                     if (response.success) {
                         localStorage.removeItem('token');
                         localStorage.removeItem('tokenToEmail');
+
+                        if (socket) {
+                            socket.close();
+                            socket = null;
+                        }
+                        
                         displayView();
                     } else {
                         console.log(response);

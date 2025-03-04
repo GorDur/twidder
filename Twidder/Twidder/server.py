@@ -4,10 +4,17 @@
 # pip install -e .
 # flask --app Twidder run
 
+# pip install .
+# gunicorn -b 127.0.0.1:5000 --workers 1 --threads 100 Twidder:app
+
 from flask import request, jsonify
+from flask_sock import Sock
 from Twidder import app
 import Twidder.database_helper as database_helper
 import re
+
+sock = Sock(app)
+active_sessions = {}
 
 email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 
@@ -26,30 +33,42 @@ def response(success: bool, message: str, data = {}) -> dict:
 def sign_in():
     try:
         data = request.get_json()
-        if data is not None:
-            email = data['username']
-            password = data['password']
-            if email is None or password is None:
-                return jsonify(response(False, "Fields can not be empty")), 200
-            
-            if (not re.match(email_pattern, email)) or len(password) < 8:
-                return jsonify(response(False, "Invalid email or password")), 200
-            
-            user = database_helper.find_user(email)
+        if not data:
+            return jsonify(response(False, "Request data missing")), 400
+        
+        email = data.get('username')
+        password = data.get('password')
 
-            if user is None:
-                return jsonify(response(False, "User not found")), 200
-            
-            if user['password'] != password:
-                return jsonify(response(False, "Wrong password")), 200
-            
-            token = database_helper.log_in_user(email)
-            
-            return jsonify(response(True, "Successfully logged in", token)), 200
-        else:
-            return jsonify(response(False, "Request data not found")), 400
+        if not email or not password:
+            return jsonify(response(False, "Fields cannot be empty")), 200
+        
+        if not re.match(email_pattern, email) or len(password) < 8:
+            return jsonify(response(False, "Invalid email or password")), 200
+        
+        user = database_helper.find_user(email)
+        if not user:
+            return jsonify(response(False, "User not found")), 200
+        
+        if user['password'] != password:
+            return jsonify(response(False, "Wrong password")), 200
+
+        # If the user is already logged in, notify their WebSocket session before logging them out
+        if email in active_sessions:
+            try:
+                active_sessions[email].send("logout")  # Notify the previous session
+                active_sessions[email].close()
+                database_helper.log_out_user(email)
+            except:
+                pass  # Ignore WebSocket errors if the session is already closed
+            finally:
+                del active_sessions[email]  # Ensure it's removed from active sessions
+
+        # Log in the user and get a new token
+        token = database_helper.log_in_user(email)
+
+        return jsonify(response(True, "Successfully logged in", token)), 200
     except Exception as e:
-        return jsonify(response(False, f'{e}')), 500
+        return jsonify(response(False, str(e))), 500
     
 @app.route('/sign_up', methods=['POST'], endpoint='sign_up')
 def sign_up():
@@ -96,6 +115,10 @@ def sign_out():
             user_email = database_helper.find_logged_in_user(token)
             if user_email is None:
                 return jsonify(response(False, "Invalid token")), 200
+            
+            # Remove from active WebSocket sessions
+            if user_email in active_sessions:
+                del active_sessions[user_email]
             
             return jsonify(response(database_helper.log_out_user(user_email), "Succesfully signed out")), 200
         else:
@@ -273,6 +296,30 @@ def post_message():
             return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
         return jsonify(response(False, f'{e}')), 500
+    
+@sock.route('/ws')
+def websocket(ws):
+    """ WebSocket route for real-time user session tracking """
+    token = request.args.get("token")
+    user_email = database_helper.find_logged_in_user(token)
+
+    if not user_email:
+        ws.close()
+        return
+
+    # Store WebSocket connection
+    active_sessions[user_email] = ws
+
+    try:
+        while True:
+            msg = ws.receive()
+            if msg == "ping":
+                ws.send("pong")
+    except:
+        pass
+    finally:
+        if active_sessions.get(user_email) == ws:
+            del active_sessions[user_email]
 
 if __name__ == '__main__':
     app.debug = True
