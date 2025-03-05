@@ -3,11 +3,10 @@ let socket = null;
 let token = null;
 
 displayView = function() {
-    if (localStorage.getItem("token") === null) {
+    let token = localStorage.getItem("token")
+    if (!token) {
         document.body.innerHTML = document.getElementById("welcomeview").innerHTML;
     } else {
-        // check if current token is connected to a logged in user
-        
         document.body.innerHTML = document.getElementById("profileview").innerHTML;
     }
 
@@ -21,34 +20,40 @@ displayView = function() {
 };
 
 function establishWebSocket() {
-    if (socket) {
+    if (socket && socket.readyState === WebSocket.OPEN) {
         socket.close();
     }
 
     token = localStorage.getItem("token");
     if (!token) return;
 
-    socket = new WebSocket(`ws://127.0.0.1:5000/ws`);
-    socket.send(JSON.stringify({"token": token}));
-    console.log(token);
-    console.log(socket);
+    socket = new WebSocket(`ws://127.0.0.1:5000/ws?token=${token}`);
 
     socket.onmessage = function(event) {
-        if (event.data === "logout") {
-            alert("You have been logged out from another session!");
-            socket.close();
+        console.log(event.data);
+        if (event.data === "logout") {    
             localStorage.removeItem("token");
+    
+            if (socket) {
+                socket.close();
+            }
             displayView();
         }
     };
 
     socket.onclose = function() {
         console.log("WebSocket closed.");
+        // Fallback: if the token is still in localStorage, clear it and update the view
+        if (localStorage.getItem("token")) {
+            localStorage.removeItem("token");
+            displayView();
+        }
     };
 };
 
 window.onload = function() {
     displayView();
+    establishWebSocket();
 };
 
 validateLogin = function(email=null, password=null) {
@@ -74,15 +79,13 @@ validateLogin = function(email=null, password=null) {
                     if (response.success) {
                         let token = response.data;
                         localStorage.setItem("token", token);
-                        localStorage.setItem("tokenToEmail", JSON.stringify({ [token]: request.username }));
                         displayView();
-                        establishWebSocket();
                     } else {
                         console.log(response);
                         errorMsg.textContent = response.message;
                     }
                 } catch (e) {
-                    console.error("Invalid JSON response:", xhr.responseText);
+                    console.log(e);
                     errorMsg.textContent = "An error occurred. Please try again.";
                 }
             } else {
@@ -91,8 +94,7 @@ validateLogin = function(email=null, password=null) {
                     errorMsg.textContent = JSON.parse(xhr.responseText).message;
                 } catch (e) {
                     console.log(e);
-                }
-                
+                } 
             }
         }
     }
@@ -182,11 +184,9 @@ logOut = function() {
                     let response = JSON.parse(xhr.responseText);
                     if (response.success) {
                         localStorage.removeItem('token');
-                        localStorage.removeItem('tokenToEmail');
 
                         if (socket) {
                             socket.close();
-                            socket = null;
                         }
                         
                         displayView();

@@ -61,8 +61,13 @@ def find_logged_in_user(token):
 def log_in_user(email):
     try:
         db = get_db()
+
+        db.execute('delete from loggedinusers where email = ?;', (email,))
+        db.commit()
+
         db.execute('insert into loggedinusers (email) values(?);', (email,))
         db.commit()
+        
         cursor = db.execute('select token from loggedinusers where email = ?;', (email,))
         matches = cursor.fetchall()
         cursor.close()

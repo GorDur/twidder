@@ -57,12 +57,11 @@ def sign_in():
             try:
                 active_sessions[email].send("logout")  # Notify the previous session
                 active_sessions[email].close()
-                database_helper.log_out_user(email)
+                del active_sessions[email]       
             except:
                 pass  # Ignore WebSocket errors if the session is already closed
-            finally:
-                del active_sessions[email]  # Ensure it's removed from active sessions
-
+            
+        database_helper.log_out_user(email)
         # Log in the user and get a new token
         token = database_helper.log_in_user(email)
 
@@ -300,14 +299,22 @@ def post_message():
 @sock.route('/ws')
 def websocket(ws):
     """ WebSocket route for real-time user session tracking """
-    token = request.args.get("token")
+    token = request.args.get("token")  # Fix this based on point #1
     user_email = database_helper.find_logged_in_user(token)
 
-    if not user_email:
+    if user_email is None:
         ws.close()
         return
 
-    # Store WebSocket connection
+    # If user already has a session, notify the previous session before replacing
+    if user_email in active_sessions:
+        try:
+            active_sessions[user_email].send("logout")  # Notify first session
+            active_sessions[user_email].close()
+        except:
+            pass  # Handle if the socket was already closed
+
+    # Store new WebSocket connection
     active_sessions[user_email] = ws
 
     try:
@@ -318,6 +325,7 @@ def websocket(ws):
     except:
         pass
     finally:
+        # Remove from active_sessions if it's the same WebSocket
         if active_sessions.get(user_email) == ws:
             del active_sessions[user_email]
 
