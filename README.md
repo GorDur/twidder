@@ -8,7 +8,7 @@ Twidder is the web-app developed during the TDDD97 course on LiU. It is a simple
 If you are on a UNIX based system, good. Then follow these steps:
 
 1. Create virtual environment with `virtualenv -p python3 venv`. 
-2. Run `run_twidder.sh`. If it does not work, try `chmod +x run_twidder.sh` before running the script. The server starts up using `gunicorn` with 1 worker and 100 threads.
+2. Run `run_twidder.sh`. If it does not work, try `chmod +x run_twidder.sh` before running the script. The server starts up using [`gunicorn`](https://flask.palletsprojects.com/en/stable/deploying/gunicorn/) with 1 worker and 100 threads.
 3. Open up your browser (tested on Chrome and Firefox) and use the url `127.0.0.1:5000/` to access the app.
 4. Try it out!
 
