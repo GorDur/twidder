@@ -1,7 +1,6 @@
-<h1 style="display: flex; align-items: center;">
-  <img src="Twidder/Twidder/static/images.jpeg" alt="Logo" style="width: 10px !important; height: auto; margin-right: 10px;">
-  Twidder - A TDDD97 project
-</h1>
+# Twidder - A TDDD97 project
+
+By: Gor and Johan
 
 ### About
 Twidder is the web-app developed during the TDDD97 course on LiU. It is a simple social network app that may or may not be useful. 
@@ -14,4 +13,4 @@ If you are on a UNIX based system, good. Then follow these steps:
 3. Open up your browser (tested on Chrome and Firefox) and use the url `127.0.0.1:5000/` to access the app.
 4. Try it out!
 
-![Twidder](Twidder/Twidder/static/wimage.png)
+![Twidder](Twidder/Twidder/static/images.jpeg)
