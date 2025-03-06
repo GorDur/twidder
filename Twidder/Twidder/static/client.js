@@ -8,6 +8,7 @@ displayView = function() {
         document.body.innerHTML = document.getElementById("welcomeview").innerHTML;
     } else {
         document.body.innerHTML = document.getElementById("profileview").innerHTML;
+        establishWebSocket();
     }
 
     setTimeout(() => {
@@ -28,12 +29,12 @@ function establishWebSocket() {
     if (!token) return;
 
     socket = new WebSocket(`ws://127.0.0.1:5000/ws?token=${token}`);
+    console.log("WebSocket open");
 
     socket.onmessage = function(event) {
-        console.log(event.data);
         if (event.data === "logout") {    
             localStorage.removeItem("token");
-    
+            alert("Since your session has expired you will now be logged out")
             if (socket) {
                 socket.close();
             }
@@ -42,18 +43,16 @@ function establishWebSocket() {
     };
 
     socket.onclose = function() {
-        console.log("WebSocket closed.");
-        // Fallback: if the token is still in localStorage, clear it and update the view
-        if (localStorage.getItem("token")) {
-            localStorage.removeItem("token");
-            displayView();
-        }
+        console.log("WebSocket closed");
     };
+
+    socket.onerror = function(error) {
+        console.log(`Websocket error: ${error}`);
+    }
 };
 
 window.onload = function() {
     displayView();
-    establishWebSocket();
 };
 
 validateLogin = function(email=null, password=null) {

@@ -13,6 +13,7 @@ from Twidder import app
 import Twidder.database_helper as database_helper
 import re
 
+app.config['SOCK_SERVER_OPTIONS'] = {'ping_interval': 10}
 sock = Sock(app)
 active_sessions = {}
 
@@ -61,7 +62,7 @@ def sign_in():
             except:
                 pass  # Ignore WebSocket errors if the session is already closed
             
-        database_helper.log_out_user(email)
+        # database_helper.log_out_user(email)
         # Log in the user and get a new token
         token = database_helper.log_in_user(email)
 
@@ -299,7 +300,7 @@ def post_message():
 @sock.route('/ws')
 def websocket(ws):
     """ WebSocket route for real-time user session tracking """
-    token = request.args.get("token")  # Fix this based on point #1
+    token = request.args.get("token")
     user_email = database_helper.find_logged_in_user(token)
 
     if user_email is None:
@@ -310,9 +311,10 @@ def websocket(ws):
     if user_email in active_sessions:
         try:
             active_sessions[user_email].send("logout")  # Notify first session
-            active_sessions[user_email].close()
+            # active_sessions[user_email].close()
+            del active_sessions[user_email]
         except:
-            pass  # Handle if the socket was already closed
+            print("Error with web socket")  # Handle if the socket was already closed
 
     # Store new WebSocket connection
     active_sessions[user_email] = ws
