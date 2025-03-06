@@ -1,10 +1,7 @@
 <h1 style="display: flex; align-items: center;">
-  <img src="Twidder/Twidder/static/images.jpeg" alt="Logo" style="width: 10px; height: auto; margin-right: 10px;">
+  <img src="Twidder/Twidder/static/images.jpeg" alt="Logo" style="width: 10px !important; height: auto; margin-right: 10px;">
   Twidder - A TDDD97 project
 </h1>
-
-# Twidder - A TDDD97 project
-Authors: Johan and Gor
 
 ### About
 Twidder is the web-app developed during the TDDD97 course on LiU. It is a simple social network app that may or may not be useful. 
