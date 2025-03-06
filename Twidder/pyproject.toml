@@ -5,6 +5,7 @@ description = "Twidder"
 dependencies = [
     "flask",
     "flask-sock",
+    "flask-cors",
     "gunicorn",
 ]
 
