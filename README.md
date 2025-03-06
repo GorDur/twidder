@@ -1,5 +1,5 @@
 <h1 style="display: flex; align-items: center;">
-  <img src="Twidder/Twidder/static/images.jpeg" alt="Logo" style="width: 40px; height: auto; margin-right: 10px;">
+  <img src="Twidder/Twidder/static/images.jpeg" alt="Logo" style="width: 10px; height: auto; margin-right: 10px;">
   Twidder - A TDDD97 project
 </h1>
 
