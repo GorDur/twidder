@@ -1,5 +1,7 @@
 [project]
 name = "Twidder"
+version = "0.1.0"
+description = "Twidder"
 dependencies = [
     "flask",
 ]

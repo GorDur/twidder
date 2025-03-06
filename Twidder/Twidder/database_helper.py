@@ -17,7 +17,7 @@ def init_db():
 def get_db():
     db = getattr(g, 'db', None)
     if db is None:
-        db = g.db = sqlite3.connect(DATABASE_FILE)
+        db = g.db = sqlite3.connect(DATABASE_FILE, timeout=10.0)
     return db
 
 def find_user(email):
@@ -61,8 +61,13 @@ def find_logged_in_user(token):
 def log_in_user(email):
     try:
         db = get_db()
+
+        db.execute('delete from loggedinusers where email = ?;', (email,))
+        db.commit()
+
         db.execute('insert into loggedinusers (email) values(?);', (email,))
         db.commit()
+        
         cursor = db.execute('select token from loggedinusers where email = ?;', (email,))
         matches = cursor.fetchall()
         cursor.close()
@@ -107,28 +112,29 @@ def update_password(email, newpassword):
 
 def get_user_messages(email):
     db = get_db()
-    cursor = db.execute('select message from messages where receiver = ?;', (email,))
+    cursor = db.execute('select message, sender, id from messages where receiver = ?;', (email,))
     matches = cursor.fetchall()
     cursor.close()
 
-    messages = []
-    for row in matches:
-       print("Row length:", len(row), row)
-       messages.append({
-            'writer': email,
-            'content': row[0]
-        })
+    messages = {}
+    for index in range(len(matches)):
+        message = matches[index][0]
+        sender = matches[index][1]
+        id = matches[index][2]
+        if sender in messages.keys():
+            messages[sender].append({"id": id, "msg": message})
+        else:
+            d = {"id": id, "msg": message}
+            messages[sender] = [d]
 
     return messages
 
 def add_message(sender, receiver, message):
     try:
         db = get_db()
-        print(f"Inserting message: sender={sender}, receiver={receiver}, message={message}")
-        db.execute('INSERT INTO messages (sender, receiver, message) VALUES(?, ?, ?);', (sender, receiver, message))
+        db.execute('insert into messages (sender, receiver, message) values(?, ?, ?);', (sender, receiver, message))
         db.commit()
         return True
     except Exception as e:
-        print("Error in add_message:", e)
+        print(e)
         raise e
-

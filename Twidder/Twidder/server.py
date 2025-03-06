@@ -1,16 +1,23 @@
-# .\virt_env\Scripts\activate - to set python virtual environment
-# deactivate - to unset
-
 # to reset db, delete 'database.db' and then
 # sqlite3 database.db < schema.sql
+
+# .\virt_env\Scripts\activate - to set python virtual environment
+# !deactivate - to unset
+
+# waitress-serve --listen=127.0.0.1:5000 Twidder:app
 
 # pip install -e .
 # flask --app Twidder run
 
 from flask import request, jsonify
+from flask_sock import Sock
 from Twidder import app
 import Twidder.database_helper as database_helper
 import re
+
+app.config['SOCK_SERVER_OPTIONS'] = {'ping_interval': 10}
+sock = Sock(app)
+active_sessions = {}
 
 email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 
@@ -29,30 +36,41 @@ def response(success: bool, message: str, data = {}) -> dict:
 def sign_in():
     try:
         data = request.get_json()
-        if data is not None:
-            email = data['username']
-            password = data['password']
-            if email is None or password is None:
-                return jsonify(response(False, "Fields can not be empty")), 200
-            
-            if (not re.match(email_pattern, email)) or len(password) < 8:
-                return jsonify(response(False, "Invalid email or password")), 200
-            
-            user = database_helper.find_user(email)
+        if not data:
+            return jsonify(response(False, "Request data missing")), 400
+        
+        email = data.get('username')
+        password = data.get('password')
 
-            if user is None:
-                return jsonify(response(False, "User not found")), 200
+        if not email or not password:
+            return jsonify(response(False, "Fields cannot be empty")), 200
+        
+        if not re.match(email_pattern, email) or len(password) < 8:
+            return jsonify(response(False, "Invalid email or password")), 200
+        
+        user = database_helper.find_user(email)
+        if not user:
+            return jsonify(response(False, "User not found")), 200
+        
+        if user['password'] != password:
+            return jsonify(response(False, "Wrong password")), 200
+
+        # If the user is already logged in, notify their WebSocket session before logging them out
+        if email in active_sessions:
+            try:
+                active_sessions[email].send("logout")  # Notify the previous session
+                active_sessions[email].close()
+                del active_sessions[email]       
+            except:
+                pass  # Ignore WebSocket errors if the session is already closed
             
-            if user['password'] != password:
-                return jsonify(response(False, "Wrong password")), 200
-            
-            token = database_helper.log_in_user(email)
-            
-            return jsonify(response(True, "Successfully logged in", token)), 200
-        else:
-            return jsonify(''), 400
+        # database_helper.log_out_user(email)
+        # Log in the user and get a new token
+        token = database_helper.log_in_user(email)
+
+        return jsonify(response(True, "Successfully logged in", token)), 200
     except Exception as e:
-        return jsonify(f'{e}, {password}'), 500
+        return jsonify(response(False, str(e))), 500
     
 @app.route('/sign_up', methods=['POST'], endpoint='sign_up')
 def sign_up():
@@ -85,7 +103,7 @@ def sign_up():
             else:
                 return jsonify(response(False, "Error saving user to database")), 500
     except Exception as e:
-        return jsonify(response(False, str(e))), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/sign_out', methods=['DELETE'], endpoint='sign_out')
 def sign_out():
@@ -100,11 +118,15 @@ def sign_out():
             if user_email is None:
                 return jsonify(response(False, "Invalid token")), 200
             
+            # Remove from active WebSocket sessions
+            if user_email in active_sessions:
+                del active_sessions[user_email]
+            
             return jsonify(response(database_helper.log_out_user(user_email), "Succesfully signed out")), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
 
 @app.route('/change_password', methods=['PUT'], endpoint='change_password')
 def change_password():
@@ -136,9 +158,9 @@ def change_password():
             return jsonify(response(database_helper.update_password(user_email, newpassword), \
                                      "Successfully changed password")), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/get_user_data_by_token', methods=['GET'], endpoint='get_user_data_by_token')
 def get_user_data_by_token():
@@ -161,9 +183,9 @@ def get_user_data_by_token():
             
             return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/get_user_data_by_email/<email>', methods=['GET'], endpoint='get_user_data_by_email')
 def get_user_data_by_email(email):
@@ -188,9 +210,9 @@ def get_user_data_by_email(email):
             
             return jsonify(response(True, "Successfully retrived user information", user)), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/get_user_messages_by_token', methods=['GET'], endpoint='get_user_messages_by_token')
 def get_user_messages_by_token():
@@ -205,17 +227,13 @@ def get_user_messages_by_token():
             if user_email is None:
                 return jsonify(response(False, "Invalid token")), 200
             
-            print("Fetching messages for:", user_email)  # Debug print
             messages = database_helper.get_user_messages(user_email)
-            print("Retrieved messages:", messages)  # Debug print
 
             return jsonify(response(True, "User messages retrieved", messages)), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        print("Error in get_user_messages_by_token:", e)
-        return jsonify(f'{e}'), 500
-
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/get_user_messages_by_email/<email>', methods=['GET'], endpoint='get_user_messages_by_email')
 def get_user_messages_by_email(email):
@@ -238,11 +256,11 @@ def get_user_messages_by_email(email):
 
             messages = database_helper.get_user_messages(user['email'])
 
-            return jsonify(response(True, "User messages retrieved", messages))
+            return jsonify(response(True, "User messages retrieved", messages)), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
     
 @app.route('/post_message', methods=['POST'], endpoint='post_message')
 def post_message():
@@ -277,11 +295,44 @@ def post_message():
             
             return jsonify(response(database_helper.add_message(sender, receiver, message), "Message posted")), 200
         else:
-            return jsonify(''), 400
+            return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
-        return jsonify(f'{e}'), 500
+        return jsonify(response(False, f'{e}')), 500
+    
+@sock.route('/ws')
+def websocket(ws):
+    """ WebSocket route for real-time user session tracking """
+    token = request.args.get("token")
+    user_email = database_helper.find_logged_in_user(token)
+
+    if user_email is None:
+        ws.close()
+        return
+
+    # If user already has a session, notify the previous session before replacing
+    if user_email in active_sessions:
+        try:
+            active_sessions[user_email].send("logout")  # Notify first session
+            # active_sessions[user_email].close()
+            del active_sessions[user_email]
+        except:
+            print("Error with web socket")  # Handle if the socket was already closed
+
+    # Store new WebSocket connection
+    active_sessions[user_email] = ws
+
+    try:
+        while True:
+            msg = ws.receive()
+            if msg == "ping":
+                ws.send("pong")
+    except:
+        pass
+    finally:
+        # Remove from active_sessions if it's the same WebSocket
+        if active_sessions.get(user_email) == ws:
+            del active_sessions[user_email]
 
 if __name__ == '__main__':
     app.debug = True
     app.run(port=5001)
-    
