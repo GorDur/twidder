@@ -34,7 +34,7 @@ function establishWebSocket() {
     socket.onmessage = function(event) {
         if (event.data === "logout") {    
             localStorage.removeItem("token");
-            //alert("Since your session has expired you will now be logged out")
+
             if (socket) {
                 socket.close();
             }
