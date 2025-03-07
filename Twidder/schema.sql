@@ -18,6 +18,8 @@ create table messages(
     receiver varchar(64),
     id text default (lower(hex(randomblob(16)))) primary key,
     message TEXT,
+    lat REAL,
+    lng REAL,
     foreign key(sender) references user(email),
     foreign key(receiver) references user(email)
 );

@@ -332,41 +332,44 @@ postMessage = function() {
         postMessage.textContent = ("Message cannot be empty!");
         return;
     }
-
-    let data = {
-        "message": message,
-        "email": receiver
-    }
-    
-    // Change to XMLHttpRequest object
-    let xhr = createRequest('POST', BASE_URL + 'post_message', token);
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-            if (xhr.status === 200) {
-                try {
-                    let response = JSON.parse(xhr.responseText);
-                    if (response.success) {
-                        document.getElementById("message-input").value = ""; // Clear the input field
-                        postMessage.style.color = "green";
-                        postMessage.textContent = response.message;
-                        reloadWall(); // Refresh the wall
-                    } else {
-                        postMessage.style.color = "red";
-                        postMessage.textContent = response.message;
+    getUserLocation((coords) => {
+        let data = {
+            "message": message,
+            "email": receiver,
+            "lat": coords ? coords.lat : null,
+            "lng": coords ? coords.lng : null
+        };
+        
+        // Change to XMLHttpRequest object
+        let xhr = createRequest('POST', BASE_URL + 'post_message', token);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 200) {
+                    try {
+                        let response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            document.getElementById("message-input").value = ""; // Clear the input field
+                            postMessage.style.color = "green";
+                            postMessage.textContent = response.message;
+                            reloadWall(); // Refresh the wall
+                        } else {
+                            postMessage.style.color = "red";
+                            postMessage.textContent = response.message;
+                        }
+                    } catch (e) {
+                        console.log(e);
                     }
-                } catch (e) {
-                    console.log(e);
-                }
-            } else {
-                try {
-                    console.log(JSON.parse(xhr.responseText));
-                } catch (e) {
-                    console.log(e);
+                } else {
+                    try {
+                        console.log(JSON.parse(xhr.responseText));
+                    } catch (e) {
+                        console.log(e);
+                    }
                 }
             }
         }
-    }
-    xhr.send(JSON.stringify(data));
+        xhr.send(JSON.stringify(data));
+    });
 };
 
 reloadWall = function() {
@@ -405,6 +408,15 @@ reloadWall = function() {
                                     let messageElement = document.createElement("div");
                                     messageElement.classList.add("wall-message");
                                     messageElement.innerHTML = `<strong>${sender}:</strong> ${msgObj.msg}`;
+                                    if (msgObj.lat != null && msgObj.lng != null) {
+                                        // Option 1: Show a placeholder that gets updated when the address is fetched
+                                        messageElement.innerHTML += `<br><em>Location:</em> Loading...`;
+                                        getAddressFromCoords(msgObj.lat, msgObj.lng, (address) => {
+                                            // Replace the placeholder with the human-readable address
+                                            messageElement.innerHTML = messageElement.innerHTML.replace("Loading...", address);
+                                        });
+                                    }
+                                    
                                     wallDiv.appendChild(messageElement);
                                 }
                             });
@@ -497,39 +509,43 @@ postToBrowseUser = function() {
         return;
     }
 
-    data = {
-        'message': message,
-        'email': email
-    }
+    getUserLocation((coords) => {
+        let data = {
+            'message': message,
+            'email': email,
+            'lat': coords ? coords.lat : null,
+            'lng': coords ? coords.lng : null
+        };
 
-    let xhr = createRequest('POST', BASE_URL + 'post_message', token);
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-            if (xhr.status === 200) {
-                try {
-                    let response = JSON.parse(xhr.responseText);
-                    if (response.success) {
-                        postError.style.color = "green";
-                        postError.textContent = response.message;
-                        document.getElementById("browse-message-input").value = ""; // Clear the input field
-                        reloadBrowseWall(email); // Reload the wall to show the new message
-                    } else {
-                        postError.style.color = "red";
-                        postError = response.message; // Show error if the message could not be posted
+        let xhr = createRequest('POST', BASE_URL + 'post_message', token);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 200) {
+                    try {
+                        let response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            postError.style.color = "green";
+                            postError.textContent = response.message;
+                            document.getElementById("browse-message-input").value = ""; // Clear the input field
+                            reloadBrowseWall(email); // Reload the wall to show the new message
+                        } else {
+                            postError.style.color = "red";
+                            postError = response.message; // Show error if the message could not be posted
+                        }
+                    } catch (e) {
+                        console.log(e);
                     }
-                } catch (e) {
-                    console.log(e);
-                }
-            } else {
-                try {
-                    console.log(JSON.parse(xhr.responseText));
-                } catch (e) {
-                    console.log(e);
+                } else {
+                    try {
+                        console.log(JSON.parse(xhr.responseText));
+                    } catch (e) {
+                        console.log(e);
+                    }
                 }
             }
         }
-    }
-    xhr.send(JSON.stringify(data));
+        xhr.send(JSON.stringify(data));
+    });
 };
 
 reloadBrowseWall = function() {
@@ -564,10 +580,21 @@ reloadBrowseWall = function() {
                             messages.forEach(msgObj => {
                                 if (!displayedMessageIds.has(msgObj.id)) {
                                     displayedMessageIds.add(msgObj.id);
-                        
+
                                     let messageElement = document.createElement("div");
                                     messageElement.classList.add("wall-message");
                                     messageElement.innerHTML = `<strong>${sender}:</strong> ${msgObj.msg}`;
+                                    
+
+
+                                    if (msgObj.lat != null && msgObj.lng != null) {
+                                        // Initially show a placeholder
+                                        messageElement.innerHTML += `<br><em>Location:</em> Loading...`;
+                                        getAddressFromCoords(msgObj.lat, msgObj.lng, (address) => {
+                                            // Replace "Loading..." with the fetched address
+                                            messageElement.innerHTML = messageElement.innerHTML.replace("Loading...", address);
+                                        });
+                                    }
                                     wallDiv.appendChild(messageElement);
                                 }
                             });
@@ -600,4 +627,54 @@ createRequest = function(method, endpoint, token) {
     xhr.setRequestHeader('Authorization', token);
     return xhr;
 };
+
+function getUserLocation(callback) {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const coords = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                };
+                callback(coords);
+            },
+            (error) => {
+                console.error("Geolocation error: ", error);
+                callback(null);
+            }
+        );
+    } else {
+        console.error("Geolocation is not supported by this browser.");
+        callback(null);
+    }
+};
+
+const geoCache = {};
+
+function getAddressFromCoords(lat, lng, callback) {
+    const key = `${lat},${lng}`;
+    if (geoCache[key]) {
+        callback(geoCache[key]);
+        return;
+    }
+    fetch(`https://geocode.xyz/${lat},${lng}?json=1`)
+        .then(response => response.json())
+        .then(data => {
+            let address;
+            if (data && data.staddress && data.city) {
+                address = `${data.staddress}, ${data.city}`;
+            } else {
+                address = "Location not available";
+            }
+            geoCache[key] = address; // cache the result
+            callback(address);
+        })
+        .catch(error => {
+            console.error("Error fetching address:", error);
+            callback("Error retrieving location");
+        });
+}
+
+
+
 

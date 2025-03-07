@@ -293,7 +293,11 @@ def post_message():
             if sender is None:
                 return jsonify(response(False, "Invalid token")), 200
             
-            return jsonify(response(database_helper.add_message(sender, receiver, message), "Message posted")), 200
+            # Extract coordinates from the request data
+            lat = data.get('lat')
+            lng = data.get('lng')
+            
+            return jsonify(response(database_helper.add_message(sender, receiver, message, lat, lng), "Message posted")), 200
         else:
             return jsonify(response(False, "Request data not found")), 400
     except Exception as e:
