@@ -13,7 +13,7 @@ displayView = function() {
 
     setTimeout(() => {
         if (document.getElementById("home")) {
-            openTab('home', null);
+            openTab("home", null);
             loadUserInfo();
             reloadWall();
         }
@@ -69,7 +69,7 @@ validateLogin = function(email=null, password=null) {
     errorMsg.style.color = "red";
     errorMsg.textContent = "";
 
-    let xhr = createRequest('POST', BASE_URL + 'sign_in', null);
+    let xhr = createRequest("POST", BASE_URL + "sign_in", null);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             if (xhr.status === 200) {
@@ -87,13 +87,26 @@ validateLogin = function(email=null, password=null) {
                     console.log(e);
                     errorMsg.textContent = "An error occurred. Please try again.";
                 }
-            } else {
+            } else if (xhr.status === 400) {
                 try {
-                    console.log(JSON.parse(xhr.responseText));
-                    errorMsg.textContent = JSON.parse(xhr.responseText).message;
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.message === "invalid email") {
+                        errorMsg.textContent = "Email is not valid";
+                    } else if (response.message === "invalid password") {
+                        errorMsg.textContent = "Password must be at least 8 characters";
+                    } else {
+                        errorMsg.textContent = "Please fill all fields";
+                    }
                 } catch (e) {
                     console.log(e);
-                } 
+                    errorMsg.textContent = "Something went wrong. Please try again."
+                }
+            } else if (xhr.status === 401) {
+                errorMsg.textContent = "Wrong username or password";
+            } else if (xhr.status === 500) {
+                errorMsg.textContent = "Something went wrong. Please try again.";
+            } else {
+                errorMsg.textContent = "Something went wrong. Please try again.";
             }
         }
     }
@@ -139,15 +152,13 @@ validateSignup = function() {
     }
 
     if (success) {
-        let xhr = createRequest('POST', BASE_URL + 'sign_up', null);
+        let xhr = createRequest("POST", BASE_URL + "sign_up", null);
         xhr.onreadystatechange = function() {
             if (xhr.readyState === 4) {
                 if (xhr.status === 201) {
                     try {
                         let response = JSON.parse(xhr.responseText);
                         if (response.success) {
-                            /* errorMsg.style.color = "green";
-                            errorMsg.textContent = response.message; */
                             validateLogin(dataObject.email, dataObject.password);
                         } else {
                             console.log(response);
@@ -156,6 +167,24 @@ validateSignup = function() {
                     } catch (e) {
                         console.log(e);
                     }
+                } else if (xhr.status === 400) {
+                    try {
+                        let response = JSON.parse(xhr.responseText);
+                        if (response.message === "invalid email") {
+                            errorMsg.textContent = "Email is not valid";
+                        } else if (response.message === "invalid password") {
+                            errorMsg.textContent = "Password must be at least 8 characters";
+                        } else {
+                            errorMsg.textContent = "Please fill all fields";
+                        }
+                    } catch (e) {
+                        console.log(e);
+                        errorMsg.textContent = "Something went wrong. Please try again.";
+                    }
+                } else if (xhr.status === 409) {
+                    errorMsg.textContent = "Username already taken! Please choose another.";
+                } else if (xhr.status === 500) {
+                    errorMsg.textContent = "Something went wrong. Please try again.";
                 } else {
                     try {
                         console.log(JSON.parse(xhr.responseText))
@@ -173,16 +202,20 @@ validateSignup = function() {
 };
 
 logOut = function() {
+    let message = document.getElementById("password-message");
 
-    let token = localStorage.getItem('token');
-    let xhr = createRequest('DELETE', BASE_URL + 'sign_out', token);
+    message.style.color = "red";
+    message.textContent = "";
+
+    let token = localStorage.getItem("token");
+    let xhr = createRequest("DELETE", BASE_URL + "sign_out", token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             if (xhr.status === 200) {
                 try {
                     let response = JSON.parse(xhr.responseText);
                     if (response.success) {
-                        localStorage.removeItem('token');
+                        localStorage.removeItem("token");
 
                         if (socket) {
                             socket.close();
@@ -195,12 +228,17 @@ logOut = function() {
                 } catch (e) {
                     console.log(e);
                 }
-            } else {
-                try {
-                    console.log(JSON.parse(xhr.responseText))
-                } catch (e) {
-                    console.log(e)
+            } else if (xhr.status === 401) {
+                // This is for the case when the user has a leftover token not in the database
+                // force remove token and redirect to welcomeview
+                localStorage.removeItem("token");
+                if (socket) {
+                    socket.close();
                 }
+                
+                displayView();
+            } else {
+                message.textContent = "Unable to log out.";
             }
         }
     }
@@ -213,7 +251,7 @@ openTab = function(tabName, event=null) {
         tab.style.display = "none";
     });
 
-    // Remove 'active' class from all tab buttons
+    // Remove "active" class from all tab buttons
     document.querySelectorAll(".tab-button").forEach(button => {
         button.classList.remove("active");
     });
@@ -258,11 +296,11 @@ changePassword = function() {
 
     let token = localStorage.getItem("token");
     let data = {
-        'oldpassword': currentPassword,
-        'newpassword': newPassword
+        "oldpassword": currentPassword,
+        "newpassword": newPassword
     }
 
-    let xhr = createRequest('PUT', BASE_URL + 'change_password', token);
+    let xhr = createRequest("PUT", BASE_URL + "change_password", token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             if (xhr.status === 200) {
@@ -279,6 +317,30 @@ changePassword = function() {
                     messageBox.textContent = "Unable to change password. Try again later.";
                     console.log(e);
                 }
+            } else if (xhr.status === 400) {
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    messageBox.style.color = "red";
+                    if (response.message === "oldpassword missing" || response.message === "newpassword missing") {
+                        messageBox.textContent = "Please fill out all fields";
+                    } else if (response.message === "token missing") {
+                        messageBox.textContent = "User not logged in";
+                    } else if (response.message === "invalid new password") {
+                        messageBox.textContent = "New password must contain at least 8 characters";
+                    } else {
+                        messageBox.textContent = "Request data is missing. Log out and try again.";
+                    }
+                } catch (e) {
+                    console.log(e);
+                    messageBox.style.color = "red";
+                    messageBox.textContent = "Something went wrong. Please try again.";
+                }
+            } else if (xhr.status === 401) {
+                messageBox.style.color = "red";
+                messageBox.textContent = "User not logged in";
+            } else {
+                messageBox.style.color = "red";
+                messageBox.textContent = "Something went wrong. Please try again.";
             }
         }
     }
@@ -286,8 +348,12 @@ changePassword = function() {
 };
 
 loadUserInfo = function() {
+    let userInfo = document.getElementById("user-info-error");
+    userInfo.style.color = "red";
+    userInfo.textContent = "";
+
     let token = localStorage.getItem("token");
-    let xhr = createRequest('GET', BASE_URL + 'get_user_data_by_token', token);
+    let xhr = createRequest("GET", BASE_URL + "get_user_data_by_token", token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             if (xhr.status === 200) {
@@ -302,17 +368,18 @@ loadUserInfo = function() {
                         document.getElementById("user-city").textContent = user.city;
                         document.getElementById("user-country").textContent = user.country;
                     } else {
-                        console.log("Error loading user info:", response.message);
+                        userInfo.textContent = "Error loading user info";
                     }
                 } catch (e) {
+                    userInfo.textContent = "Error loading user info";
                     console.log(e);
                 }
+            } else if (xhr.status === 400) {
+                userInfo.textContent = "Unable to load user info. Please try to log in again.";
+            } else if (xhr.status === 401) {
+                userInfo.textContent = "You are not logged in. Please log in and try again.";
             } else {
-                try {
-                    console.log(JSON.parse(xhr.responseText));
-                } catch (e) {
-                    console.log(e);
-                }
+                userInfo.textContent = "Something went wrong. Please try again.";
             }
         }
     }
@@ -339,30 +406,42 @@ postMessage = function() {
     }
     
     // Change to XMLHttpRequest object
-    let xhr = createRequest('POST', BASE_URL + 'post_message', token);
+    let xhr = createRequest("POST", BASE_URL + "post_message", token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
-            if (xhr.status === 200) {
+            if (xhr.status === 201) {
                 try {
                     let response = JSON.parse(xhr.responseText);
                     if (response.success) {
                         document.getElementById("message-input").value = ""; // Clear the input field
                         postMessage.style.color = "green";
-                        postMessage.textContent = response.message;
+                        postMessage.textContent = "Message posted!";
                         reloadWall(); // Refresh the wall
                     } else {
                         postMessage.style.color = "red";
-                        postMessage.textContent = response.message;
+                        postMessage.textContent = "Unable to post message";
+                    }
+                } catch (e) {
+                    postMessage.style.color = "red";
+                    postMessage.textContent = "Unable to post message";
+                    console.log(e);
+                }
+            } else if (xhr.status === 400) {
+                postMessage.style.color = "red";
+                try {
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.message === "message missing" || response.message === "message length 0") {
+                        postMessage.textContent = "Message cannot be empty";
+                    } else {
+                        postMessage.textContent = "Unable to post message";
                     }
                 } catch (e) {
                     console.log(e);
                 }
+            } else if (xhr.status === 401) {
+                postMessage.textContent = "You are not logged in. Please log in and try again.";
             } else {
-                try {
-                    console.log(JSON.parse(xhr.responseText));
-                } catch (e) {
-                    console.log(e);
-                }
+                postMessage.textContent = "Something went wrong. Please try again.";
             }
         }
     }
@@ -374,7 +453,7 @@ reloadWall = function() {
     let wallDiv = document.getElementById("user-wall");
 
     // Change to XMLHttpRequest object
-    let xhr = createRequest('GET', BASE_URL + 'get_user_messages_by_token', token);
+    let xhr = createRequest("GET", BASE_URL + "get_user_messages_by_token", token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             if (xhr.status === 200) {
@@ -388,9 +467,6 @@ reloadWall = function() {
                             // Show "No messages" only if the wall is empty
                             wallDiv.innerHTML = "<p>No messages yet.</p>";
                             return;
-                        } 
-                        if (wallDiv.children.length > 0) {
-                            wallDiv.innerHTML = "";
                         }
 
                         let displayedMessageIds = new Set();
@@ -418,12 +494,15 @@ reloadWall = function() {
                 } catch (e) {
                     console.log(e);
                 }
+            } else if (xhr.status === 400) {
+                wallDiv.innerHTML = "<p>Error with user data.</p>";
+                return;
+            } else if (xhr.status === 401) {
+                wallDiv.innerHTML = "<p>Error loading messages. Please log out and try again.</p>"
+                return;
             } else {
-                try {
-                    console.log(JSON.parse(xhr.responseText));
-                } catch (e) {
-                    console.log(e);
-                }
+                wallDiv.innerHTML = "<p>Something went wrong. Please try again.</p>"
+                return;
             }
         }
     }
@@ -435,7 +514,7 @@ browseUser = function() {
     let browseMessage = document.getElementById("browse-error");
     let userHomeDiv = document.getElementById("browse-user-home");
 
-    userHomeDiv.style.display = "none"; // Hide the user's Home page
+    userHomeDiv.style.display = "none"; // Hide the user"s Home page
     browseMessage.style.color = "red";
 
     if (email === "") {
@@ -445,7 +524,7 @@ browseUser = function() {
 
     let token = localStorage.getItem("token");
 
-    let xhr = createRequest('GET', BASE_URL + 'get_user_data_by_email/' + email, token);
+    let xhr = createRequest("GET", BASE_URL + "get_user_data_by_email/" + email, token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             if (xhr.status === 200) {
@@ -453,7 +532,7 @@ browseUser = function() {
                     let response = JSON.parse(xhr.responseText);
                     if (response.success) {
                         browseMessage.style.color = "green";
-                        browseMessage.textContent = response.message;
+                        browseMessage.textContent = "Successfully retreived user information";
                         let browseUser = response.data;
                         document.getElementById("browse-user-email").textContent = browseUser.email;
                         document.getElementById("browse-user-firstname").textContent = browseUser.firstname;
@@ -462,21 +541,36 @@ browseUser = function() {
                         document.getElementById("browse-user-city").textContent = browseUser.city;
                         document.getElementById("browse-user-country").textContent = browseUser.country;
 
-                        userHomeDiv.style.display = "block"; // Show the user's Home page
-                        reloadBrowseWall(email); // Load the user's wall
+                        userHomeDiv.style.display = "block"; // Show the user"s Home page
+                        reloadBrowseWall(email); // Load the user"s wall
                     } else {
                         browseMessage.style.color = "red";
-                        browseMessage.textContent = response.message;
+                        browseMessage.textContent = "Something went wrong. Please try again.";
                     }
                 } catch (e) {
                     console.log(e);
                 }
-            } else {
+            } else if (xhr.status === 404) {
+                browseMessage.style.color = "red";
+                browseMessage.textContent = "User not found";
+            } else if (xhr.status === 400) {
+                browseMessage.style.color = "red";
                 try {
-                    console.log(JSON.parse(xhr.responseText));
+                    let response = JSON.parse(xhr.responseText);
+                    if (response.message === "invalid email") {
+                        browseMessage.textContent = "Must be a valid email";
+                    } else {
+                        browseMessage.textContent = "You are not logged in. Please log in and try again.";
+                    }
                 } catch (e) {
                     console.log(e);
                 }
+            } else if (xhr.status === 401) {
+                browseMessage.style.color = "red";
+                browseMessage.textContent = "You are not logged in. Please log in and try again.";
+            } else {
+                browseMessage.style.color = "red";
+                browseMessage.textContent = "Something went wrong. Please try again.";
             }
         }
     }
@@ -498,34 +592,39 @@ postToBrowseUser = function() {
     }
 
     data = {
-        'message': message,
-        'email': email
+        "message": message,
+        "email": email
     }
 
-    let xhr = createRequest('POST', BASE_URL + 'post_message', token);
+    let xhr = createRequest("POST", BASE_URL + "post_message", token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
-            if (xhr.status === 200) {
+            if (xhr.status === 201) {
                 try {
                     let response = JSON.parse(xhr.responseText);
                     if (response.success) {
                         postError.style.color = "green";
-                        postError.textContent = response.message;
+                        postError.textContent = "Message posted!";
                         document.getElementById("browse-message-input").value = ""; // Clear the input field
                         reloadBrowseWall(email); // Reload the wall to show the new message
                     } else {
                         postError.style.color = "red";
-                        postError = response.message; // Show error if the message could not be posted
+                        postError.textContent = "Something went wrong. Please try again.";
                     }
                 } catch (e) {
                     console.log(e);
+                    postError.style.color = "red";
+                    postError.textContent = "Something went wrong. Please try again.";
                 }
+            } else if (xhr.status === 400) {
+                postError.style.color = "red";
+                postError.textContent = "Some data is either missing or invalid. Please try again.";
+            } else if (xhr.status === 401) {
+                postError.style.color = "red";
+                postError.textContent = "You are not logged in. Please log in and try again.";
             } else {
-                try {
-                    console.log(JSON.parse(xhr.responseText));
-                } catch (e) {
-                    console.log(e);
-                }
+                ostError.style.color = "red";
+                postError.textContent = "Something went wrong. Please try again.";
             }
         }
     }
@@ -537,13 +636,12 @@ reloadBrowseWall = function() {
     let wallDiv = document.getElementById("browse-user-wall");
     let email = document.getElementById("browse-user-email").textContent;
 
-    let xhr = createRequest('GET', BASE_URL + 'get_user_messages_by_email/' + email, token);
+    let xhr = createRequest("GET", BASE_URL + "get_user_messages_by_email/" + email, token);
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             if (xhr.status === 200) {
                 try {
                     let response = JSON.parse(xhr.responseText);
-                    //console.log(response);
                     if (response.success) {
                         let reponseData = response.data;
                         let senders = Object.keys(reponseData);
@@ -551,9 +649,6 @@ reloadBrowseWall = function() {
                             // Show "No messages" only if the wall is empty
                             wallDiv.innerHTML = "<p>No messages yet.</p>";
                             return;
-                        } 
-                        if (wallDiv.children.length > 0) {
-                            wallDiv.innerHTML = "";
                         }
 
                         let displayedMessageIds = new Set();
@@ -581,12 +676,15 @@ reloadBrowseWall = function() {
                 } catch (e) {
                     console.log(e);
                 }
+            } else if (xhr.status === 400) {
+                wallDiv.innerHTML = "<p>Error with user data.</p>";
+                return;
+            } else if (xhr.status === 401) {
+                wallDiv.innerHTML = "<p>Error loading messages. Please log out and try again.</p>";
+                return;
             } else {
-                try {
-                    console.log(JSON.parse(xhr.responseText));
-                } catch (e) {
-                    console.log(e);
-                }
+                wallDiv.innerHTML = "<p>Something went wrong. Please try again.</p>";
+                return;
             }
         }
     }
@@ -596,8 +694,8 @@ reloadBrowseWall = function() {
 createRequest = function(method, endpoint, token) {
     let xhr = new XMLHttpRequest();
     xhr.open(method, endpoint, true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.setRequestHeader('Authorization', token);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.setRequestHeader("Authorization", token);
     return xhr;
 };
 
