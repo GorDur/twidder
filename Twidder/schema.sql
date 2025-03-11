@@ -13,9 +13,13 @@ create table loggedinusers(email varchar(64) primary key,
                            foreign key(email) references user(email));
         
 drop table if exists messages;
-create table messages(sender varchar(64),
-                      receiver varchar(64),
-                      id text default (lower(hex(randomblob(16)))) primary key,
-                      message text varchar(128),
-                      foreign key(sender) references user(email),
-                      foreign key(receiver) references user(email));
+create table messages(
+    sender varchar(64),
+    receiver varchar(64),
+    id text default (lower(hex(randomblob(16)))) primary key,
+    message TEXT,
+    lat REAL,
+    lng REAL,
+    foreign key(sender) references user(email),
+    foreign key(receiver) references user(email)
+);

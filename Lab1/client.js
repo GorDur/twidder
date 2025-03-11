@@ -12,6 +12,8 @@ displayView = function() {
             reloadWall();
         }
     }, 0);
+
+
 };
 
 window.onload = function() {
@@ -236,7 +238,7 @@ reloadWall = function() {
             wallDiv.innerHTML = "<p>Error loading messages.</p>";
         }
     }
-}
+};
 browseUser = function() {
     let email = document.getElementById("browse-email").value.trim();
     let browseMessage = document.getElementById("browse-error");
@@ -270,8 +272,7 @@ browseUser = function() {
     else {
         browseMessage.textContent = response.message;
     }
-
-}
+};
 postToBrowseUser = function() {
     let token = localStorage.getItem("token");
     let email = document.getElementById("browse-user-email").textContent;
@@ -332,8 +333,7 @@ reloadBrowseWall = function() {
             wallDiv.innerHTML = "<p>Error loading messages.</p>";
         }
     }
-
-}
+};
 
 
 

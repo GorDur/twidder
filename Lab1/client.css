@@ -168,7 +168,6 @@ form label {
     border: 1px solid #ccc;
     border-radius: 5px;
 }
-
 .wall-message {
     padding: 10px;
     margin: 5px 0;
@@ -176,7 +175,7 @@ form label {
     border-left: 4px solid #007bff;
     border-radius: 5px;
 }
-textarea {
+textarea{
     resize: none;
 }
 #browse-email {
@@ -204,10 +203,6 @@ textarea {
     border: 1px solid #ccc;
     border-radius: 5px;
 }
-.browse-form button:hover {
-    background-color: #0056b3;
-}
-
 #browse-user-wall {
     margin-top: 10px;
 }

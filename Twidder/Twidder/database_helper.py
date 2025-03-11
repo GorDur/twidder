@@ -112,7 +112,7 @@ def update_password(email, newpassword):
 
 def get_user_messages(email):
     db = get_db()
-    cursor = db.execute('select message, sender, id from messages where receiver = ?;', (email,))
+    cursor = db.execute('select message, sender, id, lat, lng from messages where receiver = ?;', (email,))
     matches = cursor.fetchall()
     cursor.close()
 
@@ -121,18 +121,22 @@ def get_user_messages(email):
         message = matches[index][0]
         sender = matches[index][1]
         id = matches[index][2]
+        lat = matches[index][3]
+        lng = matches[index][4]
+
+        msgObj = {"id": id, "msg": message, "lat": lat, "lng": lng}
         if sender in messages.keys():
-            messages[sender].append({"id": id, "msg": message})
+            messages[sender].append(msgObj)
         else:
-            d = {"id": id, "msg": message}
-            messages[sender] = [d]
+            messages[sender] = [msgObj]
 
     return messages
 
-def add_message(sender, receiver, message):
+def add_message(sender, receiver, message, lat, lng):
     try:
         db = get_db()
-        db.execute('insert into messages (sender, receiver, message) values(?, ?, ?);', (sender, receiver, message))
+        db.execute('insert into messages (sender, receiver, message, lat, lng) values(?, ?, ?, ?, ?);',
+                    (sender, receiver, message, lat, lng))
         db.commit()
         return True
     except Exception as e:

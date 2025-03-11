@@ -481,6 +481,15 @@ reloadWall = function() {
                                     let messageElement = document.createElement("div");
                                     messageElement.classList.add("wall-message");
                                     messageElement.innerHTML = `<strong>${sender}:</strong> ${msgObj.msg}`;
+                                    if (msgObj.lat != null && msgObj.lng != null) {
+                                        // Option 1: Show a placeholder that gets updated when the address is fetched
+                                        messageElement.innerHTML += `<br><em>Location:</em> Loading...`;
+                                        getAddressFromCoords(msgObj.lat, msgObj.lng, (address) => {
+                                            // Replace the placeholder with the human-readable address
+                                            messageElement.innerHTML = messageElement.innerHTML.replace("Loading...", address);
+                                        });
+                                    }
+                                    
                                     wallDiv.appendChild(messageElement);
                                 }
                             });
@@ -659,10 +668,21 @@ reloadBrowseWall = function() {
                             messages.forEach(msgObj => {
                                 if (!displayedMessageIds.has(msgObj.id)) {
                                     displayedMessageIds.add(msgObj.id);
-                        
+
                                     let messageElement = document.createElement("div");
                                     messageElement.classList.add("wall-message");
                                     messageElement.innerHTML = `<strong>${sender}:</strong> ${msgObj.msg}`;
+                                    
+
+
+                                    if (msgObj.lat != null && msgObj.lng != null) {
+                                        // Initially show a placeholder
+                                        messageElement.innerHTML += `<br><em>Location:</em> Loading...`;
+                                        getAddressFromCoords(msgObj.lat, msgObj.lng, (address) => {
+                                            // Replace "Loading..." with the fetched address
+                                            messageElement.innerHTML = messageElement.innerHTML.replace("Loading...", address);
+                                        });
+                                    }
                                     wallDiv.appendChild(messageElement);
                                 }
                             });
@@ -694,8 +714,58 @@ reloadBrowseWall = function() {
 createRequest = function(method, endpoint, token) {
     let xhr = new XMLHttpRequest();
     xhr.open(method, endpoint, true);
-    xhr.setRequestHeader("Content-Type", "application/json");
-    xhr.setRequestHeader("Authorization", token);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('Authorization', token);
     return xhr;
 };
+
+function getUserLocation(callback) {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const coords = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                };
+                callback(coords);
+            },
+            (error) => {
+                console.error("Geolocation error: ", error);
+                callback(null);
+            }
+        );
+    } else {
+        console.error("Geolocation is not supported by this browser.");
+        callback(null);
+    }
+};
+
+const geoCache = {};
+
+function getAddressFromCoords(lat, lng, callback) {
+    const key = `${lat},${lng}`;
+    if (geoCache[key]) {
+        callback(geoCache[key]);
+        return;
+    }
+    fetch(`https://geocode.xyz/${lat},${lng}?json=1`)
+        .then(response => response.json())
+        .then(data => {
+            let address;
+            if (data && data.staddress && data.city) {
+                address = `${data.staddress}, ${data.city}`;
+            } else {
+                address = "Location not available";
+            }
+            geoCache[key] = address; // cache the result
+            callback(address);
+        })
+        .catch(error => {
+            console.error("Error fetching address:", error);
+            callback("Error retrieving location");
+        });
+}
+
+
+
 
