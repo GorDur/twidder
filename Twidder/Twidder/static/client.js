@@ -237,6 +237,8 @@ logOut = function() {
                 }
                 
                 displayView();
+            } else if (xhr.status === 500) {
+                message.textContent = "Server error. Unable to log out.";
             } else {
                 message.textContent = "Unable to log out.";
             }
@@ -338,6 +340,9 @@ changePassword = function() {
             } else if (xhr.status === 401) {
                 messageBox.style.color = "red";
                 messageBox.textContent = "User not logged in";
+            } else if (xhr.status === 500) {
+                messageBox.style.color = "red";
+                messageBox.textContent = "Server error. Please try again later.";
             } else {
                 messageBox.style.color = "red";
                 messageBox.textContent = "Something went wrong. Please try again.";
@@ -378,6 +383,8 @@ loadUserInfo = function() {
                 userInfo.textContent = "Unable to load user info. Please try to log in again.";
             } else if (xhr.status === 401) {
                 userInfo.textContent = "You are not logged in. Please log in and try again.";
+            } else if (xhr.status === 500) {
+                userInfo.textContent = "Server error. Please try again later.";
             } else {
                 userInfo.textContent = "Something went wrong. Please try again.";
             }
@@ -443,6 +450,8 @@ postMessage = function() {
                     }
                 } else if (xhr.status === 401) {
                     postMessage.textContent = "You are not logged in. Please log in and try again.";
+                } else if (xhr.status === 500) {
+                    postMessage.textContent = "Server error. Please try again later.";
                 } else {
                     postMessage.textContent = "Something went wrong. Please try again.";
                 }
@@ -513,6 +522,9 @@ reloadWall = function() {
             } else if (xhr.status === 401) {
                 wallDiv.innerHTML = "<p>Error loading messages. Please log out and try again.</p>"
                 return;
+            } else if (xhr.status === 500) {
+                wallDiv.innerHTML = "<p>Server error. Please try again later.</p>"
+                return;
             } else {
                 wallDiv.innerHTML = "<p>Something went wrong. Please try again.</p>"
                 return;
@@ -581,6 +593,9 @@ browseUser = function() {
             } else if (xhr.status === 401) {
                 browseMessage.style.color = "red";
                 browseMessage.textContent = "You are not logged in. Please log in and try again.";
+            } else if (xhr.status === 500) {
+                browseMessage.style.color = "red";
+                browseMessage.textContent = "Server error. Please try again later.";
             } else {
                 browseMessage.style.color = "red";
                 browseMessage.textContent = "Something went wrong. Please try again.";
@@ -637,6 +652,9 @@ postToBrowseUser = function() {
                 } else if (xhr.status === 401) {
                     postError.style.color = "red";
                     postError.textContent = "You are not logged in. Please log in and try again.";
+                } else if (xhr.status === 500) {
+                    postError.style.color = "red";
+                    postError.textContent = "Server error. Please try again later.";
                 } else {
                     ostError.style.color = "red";
                     postError.textContent = "Something went wrong. Please try again.";
@@ -708,6 +726,9 @@ reloadBrowseWall = function() {
                 return;
             } else if (xhr.status === 401) {
                 wallDiv.innerHTML = "<p>Error loading messages. Please log out and try again.</p>";
+                return;
+            } else if (xhr.status === 500) {
+                wallDiv.innerHTML = "<p>Server error. Please try again later.</p>";
                 return;
             } else {
                 wallDiv.innerHTML = "<p>Something went wrong. Please try again.</p>";
