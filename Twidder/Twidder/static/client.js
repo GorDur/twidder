@@ -399,53 +399,57 @@ postMessage = function() {
         postMessage.textContent = ("Message cannot be empty!");
         return;
     }
+    getUserLocation((coords) => {
+        let data = {
+            "message": message,
+            "email": receiver,
+            "lat": coords ? coords.lat : null,
+            "lng": coords ? coords.lng : null
 
-    let data = {
-        "message": message,
-        "email": receiver
-    }
-    
-    // Change to XMLHttpRequest object
-    let xhr = createRequest("POST", BASE_URL + "post_message", token);
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-            if (xhr.status === 201) {
-                try {
-                    let response = JSON.parse(xhr.responseText);
-                    if (response.success) {
-                        document.getElementById("message-input").value = ""; // Clear the input field
-                        postMessage.style.color = "green";
-                        postMessage.textContent = "Message posted!";
-                        reloadWall(); // Refresh the wall
-                    } else {
+        }
+        
+        // Change to XMLHttpRequest object
+        let xhr = createRequest("POST", BASE_URL + "post_message", token);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 201) {
+                    try {
+                        let response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            document.getElementById("message-input").value = ""; // Clear the input field
+                            postMessage.style.color = "green";
+                            postMessage.textContent = "Message posted!";
+                            reloadWall(); // Refresh the wall
+                        } else {
+                            postMessage.style.color = "red";
+                            postMessage.textContent = "Unable to post message";
+                        }
+                    } catch (e) {
                         postMessage.style.color = "red";
                         postMessage.textContent = "Unable to post message";
+                        console.log(e);
                     }
-                } catch (e) {
+                } else if (xhr.status === 400) {
                     postMessage.style.color = "red";
-                    postMessage.textContent = "Unable to post message";
-                    console.log(e);
-                }
-            } else if (xhr.status === 400) {
-                postMessage.style.color = "red";
-                try {
-                    let response = JSON.parse(xhr.responseText);
-                    if (response.message === "message missing" || response.message === "message length 0") {
-                        postMessage.textContent = "Message cannot be empty";
-                    } else {
-                        postMessage.textContent = "Unable to post message";
+                    try {
+                        let response = JSON.parse(xhr.responseText);
+                        if (response.message === "message missing" || response.message === "message length 0") {
+                            postMessage.textContent = "Message cannot be empty";
+                        } else {
+                            postMessage.textContent = "Unable to post message";
+                        }
+                    } catch (e) {
+                        console.log(e);
                     }
-                } catch (e) {
-                    console.log(e);
+                } else if (xhr.status === 401) {
+                    postMessage.textContent = "You are not logged in. Please log in and try again.";
+                } else {
+                    postMessage.textContent = "Something went wrong. Please try again.";
                 }
-            } else if (xhr.status === 401) {
-                postMessage.textContent = "You are not logged in. Please log in and try again.";
-            } else {
-                postMessage.textContent = "Something went wrong. Please try again.";
             }
         }
-    }
-    xhr.send(JSON.stringify(data));
+        xhr.send(JSON.stringify(data));
+    });  
 };
 
 reloadWall = function() {
@@ -599,45 +603,48 @@ postToBrowseUser = function() {
         postError.textContent = ("Message cannot be empty!");
         return;
     }
+    getUserLocation((coords) => {
+        data = {
+            "message": message,
+            "email": email,
+            'lat': coords ? coords.lat : null,
+            'lng': coords ? coords.lng : null
+        }
 
-    data = {
-        "message": message,
-        "email": email
-    }
-
-    let xhr = createRequest("POST", BASE_URL + "post_message", token);
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-            if (xhr.status === 201) {
-                try {
-                    let response = JSON.parse(xhr.responseText);
-                    if (response.success) {
-                        postError.style.color = "green";
-                        postError.textContent = "Message posted!";
-                        document.getElementById("browse-message-input").value = ""; // Clear the input field
-                        reloadBrowseWall(email); // Reload the wall to show the new message
-                    } else {
+        let xhr = createRequest("POST", BASE_URL + "post_message", token);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 201) {
+                    try {
+                        let response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            postError.style.color = "green";
+                            postError.textContent = "Message posted!";
+                            document.getElementById("browse-message-input").value = ""; // Clear the input field
+                            reloadBrowseWall(email); // Reload the wall to show the new message
+                        } else {
+                            postError.style.color = "red";
+                            postError.textContent = "Something went wrong. Please try again.";
+                        }
+                    } catch (e) {
+                        console.log(e);
                         postError.style.color = "red";
                         postError.textContent = "Something went wrong. Please try again.";
                     }
-                } catch (e) {
-                    console.log(e);
+                } else if (xhr.status === 400) {
                     postError.style.color = "red";
+                    postError.textContent = "Some data is either missing or invalid. Please try again.";
+                } else if (xhr.status === 401) {
+                    postError.style.color = "red";
+                    postError.textContent = "You are not logged in. Please log in and try again.";
+                } else {
+                    ostError.style.color = "red";
                     postError.textContent = "Something went wrong. Please try again.";
                 }
-            } else if (xhr.status === 400) {
-                postError.style.color = "red";
-                postError.textContent = "Some data is either missing or invalid. Please try again.";
-            } else if (xhr.status === 401) {
-                postError.style.color = "red";
-                postError.textContent = "You are not logged in. Please log in and try again.";
-            } else {
-                ostError.style.color = "red";
-                postError.textContent = "Something went wrong. Please try again.";
             }
         }
-    }
-    xhr.send(JSON.stringify(data));
+        xhr.send(JSON.stringify(data));
+    });
 };
 
 reloadBrowseWall = function() {

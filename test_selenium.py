@@ -2,9 +2,14 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+import time
 
 driver = webdriver.Chrome()
 driver.get("http://127.0.0.1:5000/")
+
+driver.execute_script("window.navigator.geolocation.getCurrentPosition=function(success){"+
+                                        "var position = {\"coords\" : {\"latitude\": \"58.4031695\",\"longitude\": \"15.5804731\"}};"+
+                                        "success(position);}")
 
 user1 = {
     "email": "johan@va.se",
@@ -127,6 +132,8 @@ def post_message_to_user(receiver):
         browse_post_button = driver.find_element(By.CSS_SELECTOR, "#browse-user-home button[onclick='postToBrowseUser()']")
         driver.execute_script("arguments[0].scrollIntoView(true);", browse_post_button)
         browse_post_button.click()
+        
+        time.sleep(10)
 
         # Reload and verify message appears
         browse_reload_button = driver.find_element(By.CSS_SELECTOR, "#browse-user-home button[onclick='reloadBrowseWall()']")
@@ -156,6 +163,8 @@ def post_own_message():
         post_button = driver.find_element(By.CSS_SELECTOR, "#home button[onclick='postMessage()']")
         driver.execute_script("arguments[0].scrollIntoView(true);", post_button)
         post_button.click()
+
+        time.sleep(10)
 
         reload_button = driver.find_element(By.CSS_SELECTOR, "#home button[onclick='reloadWall()']")
         driver.execute_script("arguments[0].scrollIntoView(true);", reload_button)
