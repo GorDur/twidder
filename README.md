@@ -29,4 +29,4 @@ When a user posts a message, the location is shown under the post.
 
 ### Selenium tests (2p)
 
-Tests for signing up, signing in, browsing and posting a message to a user, and changing password have been implemented as selenium tests in the `test_selenium.py` file. 
+Tests for signing up, signing in, browsing and posting a message to a user, posting a message to your own wall, and changing password have been implemented as selenium tests in the `test_selenium.py` file. 

@@ -28,6 +28,7 @@ user2 = {
 
 message1 = "Hello1"
 message2 = "Hello2"
+message3 = "Hello3"
 
 def sign_up(user):
     try:
@@ -93,7 +94,7 @@ def sign_in(user):
     except:
         print("🚫 Unable to sign in")
 
-def post_message(receiver):
+def post_message_to_user(receiver):
     try:
         # Click the "Browse" tab
         driver.find_element(By.XPATH, "//button[text()='Browse']").click()
@@ -128,18 +129,45 @@ def post_message(receiver):
         browse_post_button.click()
 
         # Reload and verify message appears
-        browse_post_button = driver.find_element(By.CSS_SELECTOR, "#browse-user-home button[onclick='reloadBrowseWall()']")
-        driver.execute_script("arguments[0].scrollIntoView(true);", browse_post_button)
-        browse_post_button.click()
+        browse_reload_button = driver.find_element(By.CSS_SELECTOR, "#browse-user-home button[onclick='reloadBrowseWall()']")
+        driver.execute_script("arguments[0].scrollIntoView(true);", browse_reload_button)
+        browse_reload_button.click()
 
         WebDriverWait(driver, 2).until(
             EC.presence_of_element_located((By.XPATH, f"//*[contains(text(), '{message1}')]"))
         )
 
         print("✅ Successfully posted message")
+    except:
+        print("🚫 Unable to post message")
 
-    except Exception as e:
-        print("🚫 Unable to post message:", repr(e))
+def post_own_message():
+    try:
+        driver.find_element(By.XPATH, "//button[text()='Home']").click()
+
+        WebDriverWait(driver, 2).until(
+            EC.element_to_be_clickable((By.ID, "message-input"))
+        )
+
+        message_input = driver.find_element(By.ID, "message-input")
+        driver.execute_script("arguments[0].scrollIntoView(true);", message_input)
+        message_input.send_keys(message3)
+
+        post_button = driver.find_element(By.CSS_SELECTOR, "#home button[onclick='postMessage()']")
+        driver.execute_script("arguments[0].scrollIntoView(true);", post_button)
+        post_button.click()
+
+        reload_button = driver.find_element(By.CSS_SELECTOR, "#home button[onclick='reloadWall()']")
+        driver.execute_script("arguments[0].scrollIntoView(true);", reload_button)
+        reload_button.click()
+
+        WebDriverWait(driver, 2).until(
+            EC.presence_of_element_located((By.XPATH, f"//*[contains(text(), '{message3}')]"))
+        )
+
+        print("✅ Successfully posted own message")
+    except:
+        print("🚫 Unable to post own message")
 
 def change_password(user):
     try:
@@ -165,7 +193,10 @@ def change_password(user):
 sign_up(user1)
 sign_out()
 sign_up(user2)
-post_message(user1)
+post_message_to_user(user1)
+post_own_message()
 change_password(user2)
+sign_out()
+sign_in(user2)
 
 driver.close()
