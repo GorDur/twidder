@@ -311,7 +311,7 @@ changePassword = function() {
                     } else {
                         messageBox.style.color = "red";
                     }
-                    messageBox.textContent = response.message;
+                    messageBox.textContent = "Successfully changed password";
                 } catch (e) {
                     messageBox.style.color = "red";
                     messageBox.textContent = "Unable to change password. Try again later.";
